@@ -20,9 +20,18 @@ export default async function handler(req, res) {
     }
     if (aktion === 'abholen') {
       const liste = (await befehl('LPOP', schluessel, 50)) || [];
-      return antwort(res, 200, { liste: liste.map((t) => JSON.parse(t)).filter((e) => GROESSEN.includes(e.ml) && Number.isFinite(e.zeit)) });
+      // Geschenk: Katzen aus einem zusammengeführten zweiten Konto (bleibt, bis das Handy «geschenk-ok» meldet)
+      const geschenk = await befehl('GET', `geschenk:${id}`);
+      return antwort(res, 200, {
+        liste: liste.map((t) => JSON.parse(t)).filter((e) => GROESSEN.includes(e.ml) && Number.isFinite(e.zeit)),
+        geschenk: geschenk ? JSON.parse(geschenk) : null,
+      });
     }
-    return antwort(res, 400, { fehler: 'aktion muss eintragen oder abholen sein' });
+    if (aktion === 'geschenk-ok') {
+      await befehl('DEL', `geschenk:${id}`);
+      return antwort(res, 200, { ok: true });
+    }
+    return antwort(res, 400, { fehler: 'aktion muss eintragen, abholen oder geschenk-ok sein' });
   } catch (e) {
     return antwort(res, 503, { fehler: e.message });
   }

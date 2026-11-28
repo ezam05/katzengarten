@@ -2438,10 +2438,29 @@ async function hochladen() {
   } catch { serverDa = false; serverFehlerUm = Date.now(); }
 }
 
+// Katzen aus einem zusammengeführten zweiten Konto in den Garten; erst nach dem Speichern dem Server bestätigen
+function geschenkAuspacken(g) {
+  const bestaetigen = () => api('trinken', { method: 'POST', body: JSON.stringify({ id: daten.konto.id, geheim: daten.konto.geheim, aktion: 'geschenk-ok' }) }).catch(() => {});
+  if (g.nr && daten.geschenkNr === g.nr) return bestaetigen(); // schon ausgepackt, nur die Bestätigung ging verloren
+  daten.geschenkNr = g.nr;
+  const katzen = (Array.isArray(g.garten) ? g.garten : []).slice(0, 100).map(([a, n, d]) => ({
+    artId: artNachId(a).id,
+    name: sauber(n) || neuerName(),
+    datum: /^\d{4}-\d\d-\d\d$/.test(d) ? d : heute(),
+  }));
+  daten.garten.push(...katzen);
+  speichern();
+  zeichne();
+  spaeterHochladen();
+  bestaetigen();
+  if (katzen.length) kurzeBlase(`🎁 ${katzen.length} ${katzen.length === 1 ? 'Katze' : 'Katzen'} von «${sauber(g.von, 20)}» sind in deinen Garten gezogen!`, false, 5000);
+}
+
 // Wasser von der Uhr abholen und die Katze der Freundin neu laden
 async function abgleichen() {
   try {
-    const { liste } = await api('trinken', { method: 'POST', body: JSON.stringify({ id: daten.konto.id, geheim: daten.konto.geheim, aktion: 'abholen' }) });
+    const { liste, geschenk } = await api('trinken', { method: 'POST', body: JSON.stringify({ id: daten.konto.id, geheim: daten.konto.geheim, aktion: 'abholen' }) });
+    if (geschenk) geschenkAuspacken(geschenk);
     const warWeg = serverDa === false;
     serverDa = true;
     if (warWeg) spaeterHochladen(); // Server ist wieder da: Stand nachliefern
