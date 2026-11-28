@@ -116,3 +116,23 @@ Getestet von: Claude, frischer Blick (leere App, als hätte ich sie nie gesehen)
 ## Umgesetzt (27.11.2026)
 
 Alle 13 Befunde, Entscheid Elyna. 1 Sprechblasen umbrechen · 2 Projekt-Seite am Laptop mit QR-Code · 3 Beschriftungen, Glocke «Erinnern» · 4 «noch 7 Gläser» unter dem Tropfen · 5 Holzschild «von 2 l heute», Flasche «Milch» · 6 Balken «Baby · noch 10 l», Erklärung mit einer Kommastelle · 7 nach dem ersten Glas «Soll ich dich erinnern?» · 8 Abhau-Regel mit Zahlen · 9 Freundinnen nur über Einladung (Server verbindet beide, Anstupsen nur unter Freundinnen, Freundschaft beenden) · 10 Anfangsbuchstabe statt gleichem Gesicht · 11 «Freundin» überall, «Meine Katze schicken» weg · 12 klarer Anstups-Hinweis · 13 Laden-Symbol statt Plus.
+
+# Usertest 3 (eigener Test, 28.11.2026): Freundinnen hinzufügen
+
+Durchgespielt mit zwei Personen (zwei getrennte Browser-Fenster als zwei Handys): Lena lädt Mia ein, Mia verbindet sich, beide sehen sich.
+
+## Befunde mit dem Einladungslink
+
+1. Zwei Personen konnten denselben Namen haben. In der Liste weiss man nicht, wer wer ist.
+2. Den eigenen Namen konnte man nach dem Start nirgends mehr ändern.
+3. Wer den Link öffnete, sah keinen Hinweis, wer sie eingeladen hat.
+4. iPhone: Der Link öffnet sich in Safari, nicht in der App auf dem Home-Bildschirm. Die beiden haben getrennte Speicher, also wurde das falsche Profil verbunden.
+
+## Umgesetzt (28.11.2026)
+
+Entscheid Elyna: «Nur Benutzername, Link weg», Name ändern «Im Freundinnen-Blatt». (Quelle: Gespräch 2026-11-28)
+
+- Beim Start wählt man einen **Benutzernamen**. Ist er vergeben, schlägt die App einen vor (z. B. «lena2»).
+- Freundinnen-Blatt: «Du: @name ✏️» zum Ändern, darunter «Freundin hinzufügen» mit Benutzernamen.
+- Die andere bekommt eine **Anfrage** (roter Punkt, Mitteilung) und nimmt an oder lehnt ab. So kann niemand Fremdes einen hinzufügen.
+- Getestet: ungültiger Name abgelehnt, vergebener Name mit Vorschlag, unbekannter Name «@niemand gibt es nicht», Anfrage → roter Punkt → Annehmen → beide sehen sich mit @name, Umbenennen → Freundin sieht den neuen Namen, Karte zeigt @name. Server-Prüfungen bestehen (auch Ablehnen, gegenseitige Anfrage, Freundschaft beenden).
