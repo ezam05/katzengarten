@@ -54,29 +54,54 @@ assert.equal(abgeholt.daten.liste.length, 1);
 assert.equal(abgeholt.daten.liste[0].ml, 250);
 assert.equal((await anfrage(trinken, 'POST', { body: { id, geheim, aktion: 'abholen' } })).daten.liste.length, 0);
 
-// Freundinnen: nur verbundene, nur Name, Art, Stufe, heute, aktiv, Kennung, Mitteilungen – keine geheime Nummer; ohne Namen nicht dabei
-const { default: freunde } = await import('../api/freunde.js');
+// Benutzernamen: eindeutig, Gross/klein egal, ändern gibt den alten frei, Vorschlag bei vergeben
+const { default: freunde, normName } = await import('../api/freunde.js');
 const id2 = randomUUID(), g2 = randomUUID(), id3 = randomUUID(), g3 = randomUUID();
 await anfrage(stand, 'POST', { body: { id: id2, geheim: g2, stand: { v: 1, n: 'Mia', t: Date.now(), h: 750, k: { a: 'tiger', m: 10000 } } } });
 await anfrage(stand, 'POST', { body: { id: id3, geheim: g3, stand: { v: 1, n: '', t: Date.now(), k: { a: 'toast', m: 0 } } } });
+const post = (wer, gh, body) => anfrage(freunde, 'POST', { body: { id: wer, geheim: gh, ...body } });
+assert.equal(normName(' @Lena '), 'lena'); assert.equal(normName('Jörg_1.'), 'jörg_1.'); assert.equal(normName('a'), null); assert.equal(normName('le na'), null);
+assert.equal((await post(id, geheim, { aktion: 'name', name: 'Elyna' })).daten.name, 'elyna');
+assert.equal((await post(id2, g2, { aktion: 'name', name: 'mia' })).daten.name, 'mia');
+const vergeben = await post(id3, g3, { aktion: 'name', name: 'MIA' });
+assert.equal(vergeben.code, 409); assert.equal(vergeben.daten.vorschlag, 'mia2');
+assert.equal((await anfrage(freunde, 'GET', { query: { frei: 'mia' } })).daten.frei, false);
+assert.equal((await anfrage(freunde, 'GET', { query: { frei: 'neu' } })).daten.frei, true);
+assert.equal((await post(id3, g3, { aktion: 'name', name: 'lu' })).daten.name, 'lu');
+assert.equal((await post(id3, g3, { aktion: 'name', name: 'luna' })).daten.name, 'luna');
+assert.equal((await anfrage(freunde, 'GET', { query: { frei: 'lu' } })).daten.frei, true, 'alter Name wieder frei');
+const neuId = randomUUID(), neuG = randomUUID();
+assert.equal((await post(neuId, neuG, { aktion: 'name', name: 'erststart' })).code, 200, 'Name vor dem ersten Speichern geht');
+
+// Freundinnen nur über Anfrage + Annehmen; Liste ohne geheime Nummer; ohne Stand nicht dabei
 const meine = async (wer) => (await anfrage(freunde, 'GET', { query: { id: wer } })).daten.freunde;
 assert.deepEqual((await anfrage(freunde, 'GET', {})).daten.freunde, [], 'ohne Nummer: niemand');
-assert.deepEqual(await meine(id), [], 'noch keine Freundin');
-assert.equal((await anfrage(freunde, 'POST', { body: { id, geheim, aktion: 'verbinden', mit: randomUUID() } })).code, 404, 'unbekannte Person');
-assert.equal((await anfrage(freunde, 'POST', { body: { id, geheim: randomUUID(), aktion: 'verbinden', mit: id2 } })).code, 403);
-const verb = await anfrage(freunde, 'POST', { body: { id, geheim, aktion: 'verbinden', mit: id2 } });
-assert.equal(verb.daten.name, 'Mia');
-await anfrage(freunde, 'POST', { body: { id, geheim, aktion: 'verbinden', mit: id3 } });
+assert.equal((await post(id, geheim, { aktion: 'anfragen', an: 'niemand' })).code, 404, 'unbekannter Name');
+assert.equal((await post(id, geheim, { aktion: 'anfragen', an: 'elyna' })).code, 400, 'nicht sich selbst');
+assert.equal((await post(id, randomUUID(), { aktion: 'anfragen', an: 'mia' })).code, 403);
+assert.equal((await post(id, geheim, { aktion: 'anfragen', an: '@Mia' })).daten.angefragt, true);
+assert.deepEqual(await meine(id), [], 'vor dem Annehmen nicht befreundet');
+const offen = (await post(id2, g2, { aktion: 'liste' })).daten.anfragen;
+assert.deepEqual(offen, [{ id, name: 'elyna' }]);
+assert.equal((await post(id2, g2, { aktion: 'annehmen', von: randomUUID() })).code, 404, 'nur echte Anfragen');
+assert.equal((await post(id2, g2, { aktion: 'annehmen', von: id })).code, 200);
+assert.deepEqual((await post(id2, g2, { aktion: 'liste' })).daten.anfragen, []);
 const liste = await meine(id);
 const mia = liste.find((f) => f.id === id2);
 assert.deepEqual(Object.keys(mia).sort(), ['aktiv', 'art', 'heuteMl', 'id', 'mitteilungen', 'name', 'stufe']);
-assert.equal(mia.name, 'Mia'); assert.equal(mia.stufe, 1); assert.equal(mia.heuteMl, 750); assert.equal(mia.mitteilungen, false);
-assert.ok(!liste.some((f) => f.id === id3), 'ohne Namen nicht in der Liste');
+assert.equal(mia.name, 'mia'); assert.equal(mia.stufe, 1); assert.equal(mia.heuteMl, 750); assert.equal(mia.mitteilungen, false);
 assert.ok(!JSON.stringify(liste).includes(geheim) && !JSON.stringify(liste).includes(g2), 'keine geheime Nummer');
-assert.equal((await meine(id2))[0].name, 'Elyna', 'beide Seiten verbunden');
-assert.deepEqual(await meine(id3).then((l) => l.map((f) => f.id)), [id], 'auch die Namenlose sieht mich');
-await anfrage(freunde, 'POST', { body: { id: id3, geheim: g3, aktion: 'trennen', mit: id } });
+assert.equal((await meine(id2))[0].name, 'elyna', 'beide Seiten verbunden');
+assert.equal((await post(id, geheim, { aktion: 'anfragen', an: 'mia' })).daten.schon, true);
+// gegenseitige Anfrage = gleich befreundet; ablehnen
+await post(id3, g3, { aktion: 'anfragen', an: 'elyna' });
+assert.equal((await post(id, geheim, { aktion: 'anfragen', an: 'luna' })).daten.befreundet, true);
+assert.ok((await meine(id3)).some((f) => f.id === id));
+await post(id3, g3, { aktion: 'trennen', mit: id });
 assert.deepEqual(await meine(id3), []);
+await post(id3, g3, { aktion: 'anfragen', an: 'mia' });
+assert.equal((await post(id2, g2, { aktion: 'ablehnen', von: id3 })).code, 200);
+assert.ok(!(await meine(id2)).some((f) => f.id === id3), 'abgelehnt');
 
 // Mitteilungen (Anstupsen): Abo speichern, anstupsen, Pause, abgelaufenes Abo, fremde Adressen abweisen
 const { default: push, versand } = await import('../api/push.js');
@@ -94,7 +119,7 @@ assert.equal((await anfrage(push, 'POST', { body: { id: id2, geheim: g2, aktion:
 const stups = await anfrage(push, 'POST', { body: { id, geheim, aktion: 'stupsen', an: id2 } });
 assert.equal(stups.daten.ok, true);
 assert.equal(geschickt.length, 1);
-assert.equal(geschickt[0].text.titel, 'Elyna stupst dich an 💧', 'Name kommt vom Server');
+assert.equal(geschickt[0].text.titel, 'elyna stupst dich an 💧', 'Benutzername kommt vom Server');
 assert.equal((await anfrage(push, 'POST', { body: { id, geheim, aktion: 'stupsen', an: id2 } })).code, 429, '30 Minuten Pause');
 assert.equal((await anfrage(push, 'POST', { body: { id, geheim, aktion: 'stupsen', an: id } })).code, 400, 'nicht sich selbst');
 // abgelaufenes Abo wird gelöscht
@@ -107,7 +132,7 @@ assert.equal(db.has(`push:${id2}`), false);
 // Mehrere Geräte (Handy und Computer): beide bekommen die Mitteilung; abgelaufenes Gerät fällt weg, das andere bleibt
 const idM = randomUUID(), gM = randomUUID();
 await anfrage(stand, 'POST', { body: { id: idM, geheim: gM, stand: { v: 1, n: 'Mara', t: Date.now(), k: { n: 'Nala', a: 'glueck', m: 0, s: 'waechst' } } } });
-await anfrage(freunde, 'POST', { body: { id, geheim, aktion: 'verbinden', mit: idM } });
+await post(idM, gM, { aktion: 'name', name: 'mara' }); await post(id, geheim, { aktion: 'anfragen', an: 'mara' }); await post(idM, gM, { aktion: 'annehmen', von: id });
 const handy = { endpoint: 'https://web.push.apple.com/handy', keys: { p256dh: 'p', auth: 'a' } };
 const computer = { endpoint: 'https://fcm.googleapis.com/fcm/send/computer', keys: { p256dh: 'p', auth: 'a' } };
 await anfrage(push, 'POST', { body: { id: idM, geheim: gM, aktion: 'abo', abo: handy } });

@@ -1985,7 +1985,7 @@ function zeichneFreundinKarte() {
   const g = groesse(fr);
   const bisGross = milchBisGross(art);
 
-  freundinUi.titel.textContent = fr.name;
+  freundinUi.titel.textContent = fr.beispiel ? fr.name : `@${fr.name}`;
   freundinUi.bild.innerHTML = fr.beispiel ? FREUNDIN_BILD : freundinGesicht(fr.name);
 
   const { svg } = zeichneKatze({ art, groesse: g, zustand: freundinBild(zustand) });
@@ -2219,39 +2219,39 @@ $('#script-kopieren').addEventListener('click', async () => {
   }
 });
 
-// ---------- Freundin einladen und verbinden ----------
-// Jede hat ihre eigene Katze und ihren eigenen Garten. Der Einladungslink enthält die öffentliche Nummer;
-// wer ihn öffnet, wird auf dem Server mit der Einladenden verbunden (api/freunde.js) und beide sehen sich.
-// Alte Katzen-Links (#freundin=…) funktionieren weiter.
+// ---------- Benutzername und Freundinnen ----------
+// Jede hat einen eindeutigen Benutzernamen (z. B. «lena»). Freundinnen verbinden sich über den Namen:
+// Anfrage schicken, die andere nimmt an (api/freunde.js). Einen Einladungslink gibt es nicht mehr (Wunsch Elyna 2026-11-28).
 
-const APP_URL = new URL('./', location.href).href;
+// wie normName in api/freunde.js: 2–20 Buchstaben, Zahlen, _ oder Punkt, klein geschrieben
+function normName(roh) {
+  const n = String(roh ?? '').normalize('NFC').trim().replace(/^@/, '').toLowerCase();
+  return /^[\p{L}\p{N}_.]{2,20}$/u.test(n) ? n : null;
+}
+
+const freundePost = (body) => api('freunde', { method: 'POST', body: JSON.stringify({ id: daten.konto.id, geheim: daten.konto.geheim, ...body }) });
+
+// Benutzernamen auf dem Server reservieren. Ergebnis: { ok } | { vergeben, vorschlag } | { offline } | { ungueltig }
+async function nameSetzen(name) {
+  const r = await fetch('api/freunde', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: daten.konto.id, geheim: daten.konto.geheim, aktion: 'name', name }) }).catch(() => null);
+  if (!r) return { offline: true };
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 409) return { vergeben: true, vorschlag: j.vorschlag };
+  if (r.status === 400) return { ungueltig: true };
+  if (!r.ok) return { offline: true }; // z. B. GitHub Pages ohne Server
+  daten.name = j.name;
+  daten.nameAufServer = true;
+  speichern();
+  hochladen(); // Freundinnen sehen den neuen Namen
+  return { ok: true };
+}
 
 function meinName() {
-  if (!daten.name) {
-    const n = sauber(prompt('Wie heisst du? Deine Freundin sieht diesen Namen.', ''), 20);
-    if (!n) return null;
-    daten.name = n;
-    speichern();
-  }
-  return daten.name;
+  return daten.name || null;
 }
 
-// Link-Inhalt: kurzer Text aus Buchstaben und Zahlen (Base64), damit er in jede Nachricht passt
-function packen(obj) {
-  let bin = '';
-  new TextEncoder().encode(JSON.stringify(obj)).forEach((b) => { bin += String.fromCharCode(b); });
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-function auspacken(text) {
-  const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
-  return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-}
-
-function meineKatzeAlsLink(name) {
-  return `${APP_URL}#freundin=${packen(standInhalt(name))}`;
-}
-
-// Daten aus einem fremden Link genau prüfen, bevor sie gespeichert werden
+// Daten einer Freundin vom Server genau prüfen, bevor sie gespeichert werden
 function pruefeFreundin(roh) {
   const artOk = (id) => ARTEN.some((a) => a.id === id);
   const zahlIn = (z, min, max) => { const n = Number(z); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min; };
@@ -2276,62 +2276,11 @@ function pruefeFreundin(roh) {
   };
 }
 
-// Mit einer Person auf dem Server verbinden (beide Seiten). Ergebnis: ihr Name oder null.
-async function verbinden(mit) {
-  try {
-    await hochladen(); // meine Nummer muss auf dem Server sein
-    const r = await api('freunde', { method: 'POST', body: JSON.stringify({ id: daten.konto.id, geheim: daten.konto.geheim, aktion: 'verbinden', mit }) });
-    return r.name || 'Deine Freundin';
-  } catch { return null; }
-}
-
-// Einladungslink (#einladung=<Nummer>): mit der Einladenden verbinden und ihre Katze zeigen
-async function einladungAusLink() {
-  const treffer = location.hash.match(/^#einladung=([0-9a-f-]{36})$/);
-  if (!treffer) return false;
-  history.replaceState(null, '', location.pathname + location.search);
-  const mit = treffer[1];
-  if (!istNummer(mit) || mit === daten.konto.id) return true;
-  const name = await verbinden(mit);
-  if (!name) { zeigeMeldung('Die Einladung hat nicht geklappt 😿 Hast du Internet?', false); return true; }
-  try {
-    const fr = pruefeFreundin(await api(`stand?id=${mit}`));
-    const zeile = (await api(`freunde?id=${daten.konto.id}`)).freunde?.find((f) => f.id === mit);
-    if (fr) { daten.freundin = { ...fr, id: mit, mitteilungen: !!zeile?.mitteilungen }; daten.angestupstUm = null; freundinUi.letzteMini = ''; speichern(); zeichne(); oeffneFreundin(); }
-  } catch { /* Karte später */ }
-  zeigeMeldung(`Du und ${name} seid jetzt Freundinnen 🐾`, true);
-  return true;
-}
-
-// Beim Öffnen: Kommt die App über einen Einladungs- oder (alten) Katzen-Link, verbinden bzw. als Freundin speichern
-async function freundinAusLink() {
-  if (await einladungAusLink()) return;
-  const treffer = location.hash.match(/^#freundin=([A-Za-z0-9_-]{10,20000})$/);
-  if (!treffer) return;
-  history.replaceState(null, '', location.pathname + location.search);
-  let fr = null;
-  try { fr = pruefeFreundin(auspacken(treffer[1])); } catch { /* kaputter Link */ }
-  if (!fr) { zeigeMeldung('Dieser Katzen-Link ist kaputt 😿', false); return; }
-  if (!confirm(`${fr.name} als Freundin speichern? Du siehst dann ihre Katze ${fr.katzenName} und ihren Katzengarten (Stand ${standText(fr.stand)}).`)) return;
-  daten.freundin = fr;
-  daten.angestupstUm = null;
-  freundinUi.letzteMini = '';
-  speichern();
-  zeichne();
-  oeffneFreundin();
-  if (fr.id) verbinden(fr.id); // alter Link mit Nummer: auch auf dem Server befreunden
-  abgleichen(); // gleich den neusten Stand holen
-}
-
-$('#einladen-knopf').addEventListener('click', async () => {
-  const name = meinName();
-  if (!name) return;
-  hochladen(); // damit die Einladung auf dem Server gefunden wird
-  await teilen({
-    titel: 'Katzengarten 🐾',
-    text: `${name} lädt dich in den Katzengarten ein: Hol dir dein eigenes Kätzchen und trink mit mir! 🐾💧`,
-    url: `${APP_URL}#einladung=${daten.konto.id}`,
-  }, 'Öffnet sie den Link, bekommt sie ihr eigenes Kätzchen und ihr seid Freundinnen.');
+// «Freundin hinzufügen» in der Karte: öffnet die Freundinnen und setzt den Fokus ins Namensfeld
+$('#einladen-knopf').addEventListener('click', () => {
+  schliesseFreundin();
+  oeffneFreunde();
+  setTimeout(() => $('#hinzu-name').focus(), 50);
 });
 
 // Freundschaft beenden (beide Seiten), danach wieder die Beispiel-Freundin
@@ -2389,11 +2338,24 @@ $('#w-auswahl').addEventListener('click', (e) => {
   $(`.w-karte[data-art="${willkommen.wahl}"]`)?.focus();
 });
 
-$('#w-los').addEventListener('click', () => {
-  const name = sauber($('#w-name').value, 20);
-  $('#w-fehler').hidden = !!name;
-  if (!name) { $('#w-name').focus(); return; } // ohne Namen fehlt man in der Freunde-Liste
-  daten.name = name;
+$('#w-los').addEventListener('click', async () => {
+  const fehler = (text) => { $('#w-fehler').textContent = text; $('#w-fehler').hidden = false; $('#w-name').focus(); };
+  const roh = $('#w-name').value;
+  if (!roh.trim()) { fehler('Bitte gib deinen Benutzernamen ein.'); return; }
+  const name = normName(roh);
+  if (!name) { fehler('2 bis 20 Zeichen: Buchstaben, Zahlen, _ oder Punkt, ohne Leerzeichen.'); return; }
+  const knopf = $('#w-los');
+  knopf.disabled = true;
+  const r = await nameSetzen(name);
+  knopf.disabled = false;
+  if (r.vergeben) {
+    fehler(`@${name} ist schon vergeben.${r.vorschlag ? ` Wie wär's mit @${r.vorschlag}?` : ''}`);
+    if (r.vorschlag) $('#w-name').value = r.vorschlag;
+    return;
+  }
+  if (r.ungueltig) { fehler('2 bis 20 Zeichen: Buchstaben, Zahlen, _ oder Punkt, ohne Leerzeichen.'); return; }
+  $('#w-fehler').hidden = true;
+  if (r.offline) { daten.name = name; daten.nameAufServer = false; } // ohne Internet: später reservieren
   daten.katze = { name: sauber($('#w-katze').value) || neuerName(), artId: willkommen.wahl, milch: 0, status: 'waechst' };
   if (!daten.freigeschaltet.includes(willkommen.wahl)) daten.freigeschaltet.push(willkommen.wahl);
   daten.gestartet = true;
@@ -2401,8 +2363,7 @@ $('#w-los').addEventListener('click', () => {
   willkommen.huelle.hidden = true;
   letzteZeichnung = '';
   zeichne();
-  kurzeBlase(`Hallo${daten.name ? ` ${daten.name}` : ''}! Ich bin ${daten.katze.name}. Trink was, dann krieg ich Milch 🍼`, false, 5000);
-  freundinAusLink(); // kam die App über eine Einladung oder einen Katzen-Link?
+  kurzeBlase(`Hallo ${daten.name}! Ich bin ${daten.katze.name}. Trink was, dann krieg ich Milch 🍼`, false, 5000);
 });
 
 // ---------- Demo-Knopf: versteckt, 3× schnell auf das Holzschild tippen ----------
@@ -2639,10 +2600,11 @@ function zeichneFreunde(alle) {
     zeile.className = 'freund-zeile';
     zeile.dataset.id = f.id;
     zeile.dataset.mitteilungen = f.mitteilungen ? '1' : '';
+    zeile.dataset.name = f.name;
     const h = Math.max(60, hoehe + 8);
     zeile.innerHTML = `<svg class="freund-katze" viewBox="${rund(-h * 0.55)} ${rund(-h)} ${rund(h * 1.1)} ${rund(h * 1.05)}" aria-hidden="true">${svg}</svg>
       <span class="freund-text"><strong></strong><span class="freund-ml"></span><span class="freund-status"></span></span>`;
-    zeile.querySelector('strong').textContent = f.name;
+    zeile.querySelector('strong').textContent = `@${f.name}`;
     zeile.querySelector('.freund-ml').textContent = `💧 heute ${liter(f.heuteMl)} · ${art.name}, ${STUFEN[f.stufe] ?? ''}`;
     const status = zeile.querySelector('.freund-status');
     status.textContent = da(f) ? 'gerade da' : vorText(f.aktiv);
@@ -2652,12 +2614,52 @@ function zeichneFreunde(alle) {
   }
 }
 
-async function ladeFreunde() {
+function zeichneIch() {
+  $('#ich-name-text').textContent = daten.name ? `@${daten.name}` : 'Namen wählen';
+  const hinweis = $('#ich-hinweis');
+  const ok = daten.name && daten.nameAufServer;
+  hinweis.classList.toggle('warnung', !ok);
+  hinweis.textContent = ok
+    ? `Sag deiner Freundin deinen Benutzernamen @${daten.name}. Sie tippt ihn in ihrer App bei «Freundin hinzufügen» ein.`
+    : daten.name && normName(daten.name)
+      ? `Dein Name @${normName(daten.name)} ist noch nicht gespeichert oder schon vergeben. Tipp auf ✏️ und wähle einen.`
+      : 'Wähle zuerst einen Benutzernamen: Tipp auf ✏️.';
+}
+
+function zeichneAnfragen(anfragen) {
+  const box = $('#anfragen-liste');
+  box.innerHTML = '';
+  $('#anfragen').hidden = !anfragen.length;
+  $('#anfragen-punkt').hidden = !anfragen.length;
+  for (const a of anfragen) {
+    const zeile = document.createElement('div');
+    zeile.className = 'anfrage';
+    zeile.innerHTML = '<strong></strong><button class="ja" type="button">Annehmen</button><button class="nein" type="button">Ablehnen</button>';
+    zeile.querySelector('strong').textContent = `@${a.name}`;
+    zeile.querySelector('.ja').setAttribute('aria-label', `Anfrage von @${a.name} annehmen`);
+    zeile.querySelector('.nein').setAttribute('aria-label', `Anfrage von @${a.name} ablehnen`);
+    zeile.querySelector('.ja').addEventListener('click', () => anfrageBeantworten(a, 'annehmen'));
+    zeile.querySelector('.nein').addEventListener('click', () => anfrageBeantworten(a, 'ablehnen'));
+    box.appendChild(zeile);
+  }
+}
+
+async function anfrageBeantworten(a, aktion) {
   try {
-    const { freunde: alle } = await api(`freunde?id=${daten.konto.id}`);
+    await freundePost({ aktion, von: a.id });
+    zeigeMeldung(aktion === 'annehmen' ? `Du und @${a.name} seid jetzt Freundinnen 🐾` : `Anfrage von @${a.name} abgelehnt.`, false);
+  } catch { zeigeMeldung('Das hat nicht geklappt 😿 Hast du Internet?', false); }
+  ladeFreunde();
+}
+
+async function ladeFreunde() {
+  zeichneIch();
+  try {
+    const { freunde: alle, anfragen } = await freundePost({ aktion: 'liste' });
     serverDa = true;
-    freunde.leer.querySelector('p').textContent = 'Noch keine Freundin da. Lade jemanden ein!';
-    zeichneFreunde(alle);
+    freunde.leer.querySelector('p').textContent = 'Noch keine Freundin da. Gib oben ihren Benutzernamen ein.';
+    zeichneFreunde(alle || []);
+    zeichneAnfragen(anfragen || []);
   } catch {
     freunde.liste.innerHTML = '';
     freunde.leer.hidden = false;
@@ -2665,12 +2667,66 @@ async function ladeFreunde() {
   }
 }
 
+// Nur die Zahl der Anfragen holen (roter Punkt am Knopf «Freundinnen»)
+async function anfragenPruefen() {
+  if (!daten.gestartet) return;
+  try {
+    const { anfragen } = await freundePost({ aktion: 'liste' });
+    $('#anfragen-punkt').hidden = !anfragen?.length;
+  } catch { /* ohne Server: kein Punkt */ }
+}
+
+// Eigenen Benutzernamen ändern
+$('#ich-name').addEventListener('click', async () => {
+  let vorschlag = daten.name || '';
+  for (;;) {
+    const roh = prompt('Dein Benutzername (2–20 Zeichen: Buchstaben, Zahlen, _ oder Punkt):', vorschlag);
+    if (roh === null) return;
+    const name = normName(roh);
+    if (!name) { alert('Dieser Name geht nicht: 2 bis 20 Zeichen, nur Buchstaben, Zahlen, _ oder Punkt, ohne Leerzeichen.'); vorschlag = roh; continue; }
+    if (name === daten.name && daten.nameAufServer) return;
+    const r = await nameSetzen(name);
+    if (r.ok) { zeigeMeldung(`Dein Benutzername ist jetzt @${name}`, false); zeichneIch(); return; }
+    if (r.vergeben) {
+      vorschlag = r.vorschlag && confirm(`@${name} ist schon vergeben. @${r.vorschlag} nehmen?`) ? r.vorschlag : name;
+      continue;
+    }
+    zeigeMeldung('Das hat nicht geklappt 😿 Hast du Internet?', false);
+    return;
+  }
+});
+
+// Freundin über ihren Benutzernamen hinzufügen (Anfrage)
+$('#hinzufuegen').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const feld = $('#hinzu-name');
+  const text = $('#hinzu-text');
+  const sag = (t, fehler = false) => { text.textContent = t; text.hidden = false; text.classList.toggle('fehler', fehler); };
+  const name = normName(feld.value);
+  if (!name) { sag('Gib ihren Benutzernamen ein, z. B. mia.', true); feld.focus(); return; }
+  if (!daten.nameAufServer) { sag('Wähle zuerst oben deinen eigenen Benutzernamen.', true); return; }
+  try {
+    const r = await fetch('api/freunde', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: daten.konto.id, geheim: daten.konto.geheim, aktion: 'anfragen', an: name }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 404) { sag(`@${name} gibt es nicht. Prüf den Namen.`, true); return; }
+    if (r.status === 400) { sag('Das bist du selbst 😸', true); return; }
+    if (!r.ok) throw new Error();
+    feld.value = '';
+    if (j.schon) sag(`Du und @${name} seid schon Freundinnen.`);
+    else if (j.befreundet) sag(`Du und @${name} seid jetzt Freundinnen 🐾`);
+    else sag(`Anfrage an @${name} geschickt. Sobald sie annimmt, seht ihr euch.`);
+    ladeFreunde();
+  } catch { sag('Das hat nicht geklappt 😿 Hast du Internet?', true); }
+});
+
 function oeffneFreunde() {
   freunde.zurueckFokus = document.activeElement;
   faecher(false);
   freunde.huelle.hidden = false;
   freunde.huelle.querySelector('.schliessen-knopf').focus();
   hochladen(); // damit ich selbst als «gerade da» gelte
+  $('#hinzu-text').hidden = true;
   ladeFreunde();
   zeichneMitteilungen();
   clearInterval(freunde.timer);
@@ -2691,7 +2747,7 @@ freunde.liste.addEventListener('click', async (e) => {
   try {
     const fr = pruefeFreundin(await api(`stand?id=${zeile.dataset.id}`));
     if (!fr) throw new Error('kaputt');
-    daten.freundin = { ...fr, id: zeile.dataset.id, mitteilungen: !!zeile.dataset.mitteilungen };
+    daten.freundin = { ...fr, id: zeile.dataset.id, name: zeile.dataset.name || fr.name, mitteilungen: !!zeile.dataset.mitteilungen };
     daten.angestupstUm = null;
     freundinUi.letzteMini = '';
     speichern();
@@ -2704,7 +2760,10 @@ freunde.liste.addEventListener('click', async (e) => {
   }
 });
 freunde.huelle.querySelectorAll('[data-schliessen]').forEach((x) => x.addEventListener('click', schliesseFreunde));
-$('#freunde-einladen').addEventListener('click', () => $('#einladen-knopf').click());
+// Alte Nutzerinnen (Name von früher): einmal als Benutzernamen reservieren, wenn möglich
+if (daten.gestartet && daten.name && !daten.nameAufServer && normName(daten.name)) nameSetzen(normName(daten.name)).then(zeichneIch);
+anfragenPruefen();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) anfragenPruefen(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') schliesseFreunde(); });
 
 // ---------- Ton an / aus ----------
@@ -2733,9 +2792,8 @@ geschenkAusLink();
 // iPhone: Töne erst nach einer Berührung erlaubt, darum bei der ersten Berührung freischalten
 document.addEventListener('pointerdown', tonEntsperren, { once: true, capture: true });
 document.addEventListener('touchstart', tonEntsperren, { once: true, capture: true, passive: true });
-if (daten.gestartet) freundinAusLink();
-else oeffneWillkommen(); // ein Katzen-Link wird danach übernommen
-window.addEventListener('hashchange', freundinAusLink); // Link kommt, während die App schon offen ist
+if (!daten.gestartet) oeffneWillkommen();
+if (/^#(einladung|freundin)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); // alte Links: nichts mehr tun
 document.fonts?.ready.then(() => { zeigeName(daten.katze.name); if (!blaseTimer) zeigeNormaleBlase(false); });
 // Zustand hängt von der Uhrzeit ab: jede Minute neu prüfen
 setInterval(() => { abrechnen(); zeichne(); abgleichen(); if (!document.hidden) hochladen(); }, 60 * 1000); // hochladen = «zuletzt da»

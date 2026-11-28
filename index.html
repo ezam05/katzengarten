@@ -174,6 +174,7 @@
     <button class="rund-knopf" id="freundin-knopf" type="button" aria-label="Freundinnen ansehen">
       <svg id="freundin-mini" viewBox="-58 -120 116 124" aria-hidden="true"></svg>
       <span class="rund-text" aria-hidden="true">Freundinnen</span>
+      <span class="punkt" id="anfragen-punkt" hidden aria-hidden="true"></span>
     </button>
     <button class="rund-knopf ton-knopf" id="ton-knopf" type="button" aria-label="Ton ausschalten"><span class="ton-zeichen">🔊</span><span class="rund-text" aria-hidden="true">Ton</span></button>
     <button class="rund-knopf uhr-knopf" id="uhr-knopf" type="button" aria-label="Erinnern, Uhr und Widget">
@@ -298,8 +299,8 @@
       <button class="anstupsen-knopf" id="anstupsen" type="button">Anstupsen 💧</button>
       <button class="zweit-knopf" id="fr-garten-knopf" type="button">🐾 Katzengarten ansehen</button>
       <p class="freundin-hinweis" id="fr-hinweis"></p>
-      <p class="freundin-beispiel" id="fr-beispiel">Lea ist nur ein Beispiel. Lade deine Freundin ein: Sie bekommt ihre eigene Katze, und ihr seht euch gegenseitig.</p>
-      <button class="zweit-knopf" id="einladen-knopf" type="button">📨 Freundin einladen</button>
+      <p class="freundin-beispiel" id="fr-beispiel">Lea ist nur ein Beispiel. Füge deine Freundin mit ihrem Benutzernamen hinzu: Sobald sie annimmt, seht ihr euch gegenseitig.</p>
+      <button class="zweit-knopf" id="einladen-knopf" type="button">➕ Freundin hinzufügen</button>
       <button class="text-knopf" id="trennen-knopf" type="button">Freundschaft beenden</button>
     </section>
   </div>
@@ -313,14 +314,27 @@
         <h2 id="freunde-titel">🐾 Freundinnen</h2>
         <button class="schliessen-knopf" type="button" data-schliessen aria-label="Freundinnen schliessen">✕</button>
       </header>
-      <button class="zweit-knopf mitteilungen-knopf" type="button">🔔 Mitteilungen einschalten</button>
-      <p class="laden-hinweis mitteilungen-hinweis">Dann erinnert dich deine Katze ans Trinken, und Freundinnen können dich anstupsen.</p>
+      <p class="ich-zeile">Du: <button class="ich-name" id="ich-name" type="button" aria-label="Benutzernamen ändern"><span id="ich-name-text">@…</span> <span aria-hidden="true">✏️</span></button></p>
+      <p class="laden-hinweis ich-hinweis" id="ich-hinweis"></p>
+      <form class="hinzufuegen" id="hinzufuegen" autocomplete="off">
+        <label class="feld" for="hinzu-name">Freundin hinzufügen</label>
+        <div class="hinzu-reihe">
+          <input id="hinzu-name" type="text" maxlength="21" placeholder="Benutzername, z. B. mia" autocapitalize="none" autocorrect="off" spellcheck="false">
+          <button class="hinzu-knopf" type="submit">Anfrage</button>
+        </div>
+      </form>
+      <p class="hinzu-text" id="hinzu-text" role="status" hidden></p>
+      <div class="anfragen" id="anfragen" hidden>
+        <h3 class="geraete-titel">Anfragen an dich</h3>
+        <div id="anfragen-liste"></div>
+      </div>
       <div class="freunde-liste" id="freunde-liste" aria-live="polite"></div>
       <div class="freunde-leer" id="freunde-leer" hidden>
-        <p>Noch keine Freundin da. Lade jemanden ein!</p>
+        <p>Noch keine Freundin da. Gib oben ihren Benutzernamen ein.</p>
       </div>
-      <button class="anstupsen-knopf" id="freunde-einladen" type="button">📨 Freundin einladen</button>
-      <p class="laden-hinweis freunde-erklaerung">Hier siehst du nur Freundinnen, die du eingeladen hast oder die dich eingeladen haben.</p>
+      <p class="laden-hinweis freunde-erklaerung">Du siehst nur Freundinnen, die eure Anfrage angenommen haben.</p>
+      <button class="zweit-knopf mitteilungen-knopf" type="button">🔔 Mitteilungen einschalten</button>
+      <p class="laden-hinweis mitteilungen-hinweis">Dann erinnert dich deine Katze ans Trinken, und Freundinnen können dich anstupsen.</p>
     </section>
   </div>
 
@@ -409,8 +423,9 @@
         <li><span aria-hidden="true">🏡</span> Ist es gross, zieht es in deinen Katzengarten.</li>
         <li><span aria-hidden="true">🧳</span> Trinkst du an einem Tag unter 1 Liter (oder zwei Tage hintereinander unter 1,5 Liter), haut es ab.</li>
       </ol>
-      <label class="feld">Wie heisst du?<input id="w-name" type="text" maxlength="20" autocomplete="given-name" placeholder="Dein Name" aria-describedby="w-fehler"></label>
-      <p class="w-fehler" id="w-fehler" role="alert" hidden>Bitte gib deinen Namen ein. So sehen dich deine Freundinnen.</p>
+      <label class="feld">Dein Benutzername<input id="w-name" type="text" maxlength="21" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. lena" aria-describedby="w-fehler w-name-hilfe"></label>
+      <p class="w-hilfe" id="w-name-hilfe">So finden dich deine Freundinnen. Buchstaben, Zahlen, _ und Punkt, ohne Leerzeichen. Ändern kannst du ihn später bei «Freundinnen».</p>
+      <p class="w-fehler" id="w-fehler" role="alert" hidden>Bitte gib deinen Benutzernamen ein.</p>
       <p class="feld-titel" id="w-auswahl-titel">Wähle dein erstes Kätzchen</p>
       <div class="w-auswahl" id="w-auswahl" role="radiogroup" aria-labelledby="w-auswahl-titel"></div>
       <label class="feld">Wie heisst dein Kätzchen?<input id="w-katze" type="text" maxlength="14"></label>

@@ -104,7 +104,7 @@ export default async function handler(req, res) {
       // Namen kommen vom Server, nicht vom Handy, das anstupst
       const lies = async (wer) => { try { return JSON.parse(await befehl('GET', `stand:${wer}`)) || {}; } catch { return {}; } };
       const [ich, sie] = await Promise.all([lies(id), lies(an)]);
-      const name = sauber(ich.n, 20) || 'Deine Freundin';
+      const name = (await befehl('GET', `namevon:${id}`)) || sauber(ich.n, 20) || 'Deine Freundin'; // Benutzername, sonst alter Name
       const katze = sauber(sie.k?.n, 16);
       const inhalt = JSON.stringify({
         titel: `${name} stupst dich an 💧`,
