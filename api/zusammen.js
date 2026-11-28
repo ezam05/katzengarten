@@ -12,6 +12,19 @@ export default async function handler(req, res) {
   try {
     const q = req.method === 'GET' ? req.query || {} : req.body || {};
     if (!ok(q.schluessel)) return antwort(res, 403, { fehler: 'nein' });
+    if (req.method === 'GET' && q.suche) {
+      // alle Konten, deren Name oder Benutzername «suche» enthält
+      const ids = (await befehl('SMEMBERS', 'profile')) || [];
+      const treffer = [];
+      for (const id of ids) {
+        const s = JSON.parse((await befehl('GET', `stand:${id}`)) || '{}');
+        const b = await befehl('GET', `namevon:${id}`);
+        if (!`${s.n} ${b}`.toLowerCase().includes(String(q.suche).toLowerCase())) continue;
+        const fr = (await befehl('SMEMBERS', `freunde:${id}`)) || [];
+        treffer.push({ id, benutzername: b, n: s.n, katze: s.k, garten: s.g?.length ?? 0, streak: s.st, aktiv: s.aktiv && new Date(s.aktiv).toISOString(), freunde: fr, push: !!(await befehl('GET', `push:${id}`)) });
+      }
+      return antwort(res, 200, { anzahlProfile: ids.length, treffer });
+    }
     const ich = await befehl('GET', `name:${q.name}`);
     if (!ich) return antwort(res, 404, { fehler: 'name unbekannt' });
     if (req.method === 'GET') {
