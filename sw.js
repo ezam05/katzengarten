@@ -2,12 +2,13 @@
 // Netz zuerst: online immer der neuste Stand. Ohne Netz kommt die zuletzt gespeicherte Kopie.
 // Anfragen an den Server (api/) werden nie gespeichert.
 
-const CACHE = 'katzengarten-v4';
+const CACHE = 'katzengarten-v5';
 const ZIEL = 'katzengarten-ziel'; // Seite, die eine Mitteilung auf diesem Gerät öffnet (uhr.html setzt sie)
 const START = [
   './', 'index.html', 'uhr.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/arten.js', 'js/katze.js', 'js/regeln.js', 'js/ton.js',
   'bilder/hintergrund.webp', 'bilder/icons/icon-192.png', 'bilder/icons/icon-180.png',
+  'ton/miau1.m4a', 'ton/miau2.m4a', 'ton/miau3.m4a', 'ton/miau4.m4a',
 ];
 
 self.addEventListener('install', (e) => {

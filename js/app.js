@@ -509,14 +509,16 @@ function wackeln(ziel) {
   ziel.classList.add('wackeln');
 }
 
-// Flasche antippen: erklärt, wie das Füttern geht
-function flascheAntippen() {
+// Flasche antippen: öffnet gleich die Gläser (1 dl, 2,5 dl, 5 dl) zum Eintragen
+function flascheAntippen(e) {
+  e?.stopPropagation(); // sonst schliesst der Klick auf die Seite die Gläser gleich wieder
   wackeln(el.flasche);
-  kurzeBlase('Milch kommt von selbst, wenn du trinkst 💧', false, 3200);
+  faecher(true);
+  faecherKnoepfe[1]?.focus({ preventScroll: true });
 }
 el.flasche.addEventListener('click', flascheAntippen);
 el.flasche.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flascheAntippen(); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flascheAntippen(e); }
 });
 el.flasche.addEventListener('animationend', () => el.flasche.classList.remove('wackeln'));
 
@@ -623,15 +625,9 @@ el.aktionZweit.addEventListener('click', () => {
   if (daten.katze.status === 'weg') neuesKaetzchenHolen();
 });
 
-// Namen ändern (Schild links vom Balken)
+// Namen ändern (Schild links vom Balken): öffnet die Einstellungen
 function nameAendern() {
-  const neu = prompt('Wie heisst dein Kätzchen?', daten.katze.name);
-  const name = sauber(neu);
-  if (!name) return;
-  daten.katze.name = name;
-  speichern();
-  zeichne();
-  kurzeBlase(`Ich heisse jetzt ${name}! 😺`);
+  oeffneGeraete('#katze-feld'); // Name ändern in den Einstellungen
 }
 el.nameKnopf.addEventListener('click', nameAendern);
 el.nameKnopf.addEventListener('keydown', (e) => {
@@ -2164,20 +2160,37 @@ async function aufDieUhr() {
     'Schick den Link nur dir selbst (er enthält deine geheime Nummer) und tipp ihn auf der Uhr an ⌚');
 }
 
-// ---------- Erinnern, Uhr und Widget (Blatt hinter der Glocke «Erinnern») ----------
+// ---------- Einstellungen: Ton, Namen, Erinnern, Uhr und Widget (Zahnrad oben rechts) ----------
 // Das Scriptable-Widget (widget/Katzengarten.js) liest den Stand über die öffentliche Nummer.
 
 const geraete = { huelle: $('#geraete'), zurueckFokus: null };
 
-function oeffneGeraete() {
+// fokus: z. B. '#katze-feld', wenn man vom Namensschild der Katze kommt
+function oeffneGeraete(fokus) {
   geraete.zurueckFokus = document.activeElement;
   faecher(false);
   $('#widget-code').textContent = daten.konto.id;
+  $('#katze-feld').value = daten.katze.name;
+  $('#ich-feld').value = daten.name || '';
+  $('#ich-text').hidden = true;
+  zeigeTonKnopf();
   zeichneMitteilungen();
   hochladen(); // damit das Widget gleich Daten findet
   geraete.huelle.hidden = false;
-  geraete.huelle.querySelector('.schliessen-knopf').focus();
+  const ziel = typeof fokus === 'string' && $(fokus);
+  if (ziel) { ziel.focus(); ziel.select(); } else geraete.huelle.querySelector('.schliessen-knopf').focus();
 }
+
+$('#katze-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = sauber($('#katze-feld').value);
+  if (!name) return;
+  daten.katze.name = name;
+  speichern();
+  zeichne();
+  zeigeMeldung(`Deine Katze heisst jetzt ${name} 😺`, false);
+  $('#katze-feld').blur();
+});
 
 function schliesseGeraete() {
   if (geraete.huelle.hidden) return;
@@ -2298,7 +2311,7 @@ $('#trennen-knopf').addEventListener('click', async () => {
   zeigeMeldung(`Du und ${fr.name} seid keine Freundinnen mehr.`, false);
 });
 
-$('#uhr-knopf').addEventListener('click', oeffneGeraete);
+$('#einstellungen-knopf').addEventListener('click', () => oeffneGeraete());
 
 // ---------- Willkommen (erster Start): Name, erstes Kätzchen ----------
 
@@ -2679,15 +2692,10 @@ async function anfragenPruefen() {
 }
 
 // Eigenen Benutzernamen ändern
-// Feld direkt im Blatt statt prompt(): Pop-ups sind in manchen Apps (z. B. Instagram-Browser) gesperrt
+// «Du: @name ✏️» im Freundinnen-Blatt: Benutzername wird in den Einstellungen geändert
 $('#ich-name').addEventListener('click', () => {
-  const form = $('#ich-form');
-  form.hidden = !form.hidden;
-  $('#ich-text').hidden = true;
-  if (form.hidden) return;
-  $('#ich-feld').value = daten.name || '';
-  $('#ich-feld').focus();
-  $('#ich-feld').select(); // Tippen ersetzt den alten Namen
+  schliesseFreunde();
+  oeffneGeraete('#ich-feld');
 });
 
 $('#ich-form').addEventListener('submit', async (e) => {
@@ -2706,7 +2714,8 @@ $('#ich-form').addEventListener('submit', async (e) => {
     if (!r.ok) return sag('Das hat nicht geklappt 😿 Hast du Internet?');
     zeigeMeldung(`Dein Benutzername ist jetzt @${name}`, false);
   }
-  $('#ich-form').hidden = true;
+  $('#ich-text').hidden = true;
+  $('#ich-feld').blur();
   zeichneIch();
 });
 
@@ -2827,16 +2836,13 @@ anfragenPruefen();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) anfragenPruefen(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') schliesseFreunde(); });
 
-// ---------- Ton an / aus ----------
+// ---------- Ton an / aus (Schalter in den Einstellungen) ----------
 
 function zeigeTonKnopf() {
   tonAn(daten.ton);
-  const k = $('#ton-knopf');
-  k.querySelector('.ton-zeichen').textContent = daten.ton ? '🔊' : '🔇';
-  k.setAttribute('aria-label', daten.ton ? 'Ton ausschalten' : 'Ton einschalten');
-  k.setAttribute('aria-pressed', String(daten.ton));
+  $('#ton-schalter').setAttribute('aria-checked', String(daten.ton));
 }
-$('#ton-knopf').addEventListener('click', () => {
+$('#ton-schalter').addEventListener('click', () => {
   daten.ton = !daten.ton;
   speichern();
   zeigeTonKnopf();

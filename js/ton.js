@@ -1,5 +1,5 @@
-// ton.js – Katzengeräusche, im Browser erzeugt (Web Audio, keine Tondateien).
-// Miau beim Antippen, Schnurren beim Streicheln, Plätschern beim Trinken.
+// ton.js – Katzengeräusche. Miau: eine von vier Aufnahmen (ton/miau1–4.m4a), zufällig.
+// Schnurren, Fauchen und Plätschern werden im Browser erzeugt (Web Audio).
 // Auf dem iPhone sind die Töne stumm, wenn der Lautlos-Schalter an ist.
 
 let ctx = null;
@@ -25,6 +25,7 @@ function audio() {
 export function tonEntsperren() {
   const a = audio();
   if (!a) return;
+  miauLaden(a);
   // ein ganz kurzer stiller Ton entsperrt ältere iPhones
   const b = a.createBuffer(1, 1, 22050);
   const q = a.createBufferSource();
@@ -33,10 +34,43 @@ export function tonEntsperren() {
   q.start(0);
 }
 
-// Miau: Ton gleitet hoch und wieder runter, durch einen «Mund»-Filter
+// Vier Miau-Aufnahmen: beim ersten Ton laden, danach sofort abspielbar
+const MIAU_DATEIEN = [1, 2, 3, 4].map((n) => `ton/miau${n}.m4a`);
+let miauPuffer = null;
+let letztesMiau = -1;
+function miauLaden(a) {
+  if (miauPuffer) return;
+  miauPuffer = [];
+  MIAU_DATEIEN.forEach((url, i) => {
+    fetch(url).then((r) => r.arrayBuffer())
+      .then((b) => new Promise((ok, nein) => a.decodeAudioData(b, ok, nein))) // Callback-Form für ältere iPhones
+      .then((p) => { miauPuffer[i] = p; })
+      .catch(() => {});
+  });
+}
+
+// Miau: zufällig eine der Aufnahmen (nie zweimal dieselbe hintereinander). hoch: etwas höher/tiefer abspielen.
 export function miau({ hoch = 1, lang = 1 } = {}) {
   const a = audio();
   if (!a) return;
+  miauLaden(a);
+  const bereit = miauPuffer.map((p, i) => (p ? i : -1)).filter((i) => i >= 0 && i !== letztesMiau);
+  if (bereit.length) {
+    const i = bereit[Math.floor(Math.random() * bereit.length)];
+    letztesMiau = i;
+    const q = a.createBufferSource();
+    q.buffer = miauPuffer[i];
+    q.playbackRate.value = Math.min(1.2, Math.max(0.85, hoch / Math.sqrt(lang)));
+    q.connect(a.destination);
+    q.start();
+    return;
+  }
+  miauErzeugt(hoch, lang); // Aufnahmen noch nicht geladen
+}
+
+// Ersatz, solange die Aufnahmen laden: Ton gleitet hoch und wieder runter, durch einen «Mund»-Filter
+function miauErzeugt(hoch, lang) {
+  const a = ctx;
   const t = a.currentTime, d = 0.55 * lang;
   const osz = a.createOscillator();
   osz.type = 'sawtooth';
