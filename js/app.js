@@ -560,7 +560,9 @@ function literMuenzenAbgleichen() {
 // Aktionstag: heute sind alle Katzen gratis und man kann jederzeit wechseln (Wunsch 2026-11-21).
 // Ab morgen gilt wieder: nur mit Münzen gekaufte Katzen. Eine heute gewählte Katze bleibt, bis sie gross ist.
 const AKTIONSTAG = '2026-11-21';
-const aktionHeute = () => heute() === AKTIONSTAG;
+// Wunsch Elyna 2026-11-28: 10 Minuten lang alle Katzen gratis zum Ausprobieren (bis 20:16 Uhr), wie am Aktionstag
+const AKTION_BIS = 1795893417569;
+const aktionHeute = () => heute() === AKTIONSTAG || Date.now() < AKTION_BIS;
 const istFrei = (id) => daten.freigeschaltet.includes(id) || aktionHeute();
 
 function naechsteArt() {
@@ -654,7 +656,9 @@ function kannSofortWechseln() {
 const LADEN_HINWEIS = document.querySelector('.laden-hinweis').innerHTML;
 function zeichneLaden() {
   document.querySelector('.laden-hinweis').innerHTML = (aktionHeute()
-    ? '<strong>🎉 Heute sind alle Katzen gratis, und du kannst jederzeit wechseln. Ab morgen gelten wieder die 🪙.</strong><br>' : '') + LADEN_HINWEIS;
+    ? (Date.now() < AKTION_BIS
+      ? '<strong>🎉 Bis 20:16 Uhr sind alle Katzen gratis zum Ausprobieren, und du kannst jederzeit wechseln. Danach gelten wieder die 🪙.</strong><br>'
+      : '<strong>🎉 Heute sind alle Katzen gratis, und du kannst jederzeit wechseln. Ab morgen gelten wieder die 🪙.</strong><br>') : '') + LADEN_HINWEIS;
   laden.muenzen.textContent = `🪙 ${daten.muenzen}`;
   laden.muenzen.setAttribute('aria-label', `${daten.muenzen} Münzen`);
   const naechste = naechsteArt();
@@ -669,7 +673,7 @@ function zeichneLaden() {
 
     const { svg } = zeichneKatze({ art, groesse: 1, zustand: 'gluecklich', effekte: false });
     let marke = '';
-    if (aktionHeute() && !gekauft) marke = '<span class="art-marke">🎉 Heute gratis</span>';
+    if (aktionHeute() && !gekauft) marke = '<span class="art-marke">🎉 Gratis</span>';
     if (waechst) marke = '<span class="art-marke">🍼 Bei dir</span>';
     else if (istNaechste) marke = '<span class="art-marke">⏭️ Als Nächstes</span>';
 
