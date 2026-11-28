@@ -2655,12 +2655,13 @@ async function anfrageBeantworten(a, aktion) {
 async function ladeFreunde() {
   zeichneIch();
   try {
-    const { freunde: alle, anfragen, namen } = await freundePost({ aktion: 'liste' });
+    const { freunde: alle, anfragen, namen, gesendet } = await freundePost({ aktion: 'liste' });
     serverDa = true;
     freunde.leer.querySelector('p').textContent = 'Noch keine Freundin da. Gib oben ihren Benutzernamen ein.';
     zeichneFreunde(alle || []);
     zeichneAnfragen(anfragen || []);
-    if (JSON.stringify(namen || []) !== JSON.stringify(alleNamen)) { alleNamen = namen || []; zeichneNamen(); }
+    const neu = JSON.stringify([namen, gesendet]);
+    if (neu !== namenStand) { namenStand = neu; alleNamen = namen || []; angefragt = new Set(gesendet || []); zeichneNamen(); }
   } catch {
     freunde.liste.innerHTML = '';
     freunde.leer.hidden = false;
@@ -2711,7 +2712,8 @@ $('#ich-form').addEventListener('submit', async (e) => {
 
 // Alle Benutzernamen zum Finden: leer = alle, beim Tippen nur die, die so anfangen
 let alleNamen = [];
-const angefragt = new Set();
+let angefragt = new Set();
+let namenStand = '';
 function zeichneNamen() {
   const box = $('#namen-liste');
   const suche = $('#hinzu-name').value.trim().replace(/^@/, '').toLowerCase();
@@ -2724,14 +2726,34 @@ function zeichneNamen() {
     k.className = 'name-zeile';
     k.innerHTML = '<strong></strong><span></span>';
     k.querySelector('strong').textContent = `@${n}`;
-    k.querySelector('span').textContent = angefragt.has(n) ? 'angefragt ✓' : 'Anfrage';
-    k.disabled = angefragt.has(n);
-    k.setAttribute('aria-label', angefragt.has(n) ? `@${n}: schon angefragt` : `Anfrage an @${n} schicken`);
-    k.addEventListener('click', () => { $('#hinzu-name').value = n; $('#hinzufuegen').requestSubmit(); });
+    const wartet = angefragt.has(n);
+    k.classList.toggle('wartet', wartet);
+    k.querySelector('span').textContent = wartet ? 'angefragt ✓ · zurückziehen' : 'Anfrage';
+    k.setAttribute('aria-label', wartet ? `Anfrage an @${n} zurückziehen` : `Anfrage an @${n} schicken`);
+    k.addEventListener('click', () => {
+      if (wartet) return anfrageZurueck(n);
+      $('#hinzu-name').value = n;
+      $('#hinzufuegen').requestSubmit();
+    });
     box.appendChild(k);
   }
 }
 $('#hinzu-name').addEventListener('input', zeichneNamen);
+
+async function anfrageZurueck(n) {
+  const text = $('#hinzu-text');
+  try {
+    await freundePost({ aktion: 'zurueckziehen', an: n });
+    angefragt.delete(n);
+    text.textContent = `Anfrage an @${n} zurückgezogen.`;
+    text.classList.remove('fehler');
+  } catch {
+    text.textContent = 'Das hat nicht geklappt 😿 Hast du Internet?';
+    text.classList.add('fehler');
+  }
+  text.hidden = false;
+  zeichneNamen();
+}
 
 // Freundin über ihren Benutzernamen hinzufügen (Anfrage)
 $('#hinzufuegen').addEventListener('submit', async (e) => {

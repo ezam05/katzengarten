@@ -8,6 +8,7 @@
 //   POST { id, geheim, aktion: 'anfragen', an }        → Anfrage an Benutzernamen «an»
 //   POST { id, geheim, aktion: 'annehmen', von }       → Anfrage von Nummer «von» annehmen
 //   POST { id, geheim, aktion: 'ablehnen', von }       → Anfrage ablehnen
+//   POST { id, geheim, aktion: 'zurueckziehen', an }   → eigene Anfrage an Benutzernamen «an» zurückziehen
 //   POST { id, geheim, aktion: 'trennen', mit }        → Freundschaft beenden (beide Seiten)
 // Pro Person nur: öffentliche Kennung, Name, Katzenart, Stufe, heute getrunken, zuletzt aktiv, Mitteilungen an/aus.
 // Nie die geheime Nummer, nie den ganzen Stand.
@@ -82,6 +83,8 @@ async function befreunden(a, b) {
   await befehl('EXPIRE', `freunde:${b}`, JAHR_S);
   await befehl('SREM', `anfragen:${a}`, b);
   await befehl('SREM', `anfragen:${b}`, a);
+  await befehl('SREM', `gesendet:${a}`, b);
+  await befehl('SREM', `gesendet:${b}`, a);
 }
 
 export default async function handler(req, res) {
@@ -119,8 +122,9 @@ export default async function handler(req, res) {
 
     if (aktion === 'liste') {
       const vonIds = ((await befehl('SMEMBERS', `anfragen:${id}`)) || []).slice(0, HOECHSTENS);
-      const [nam, freunde, ich, alle] = await Promise.all([
-        namen(vonIds), liste(id), befehl('GET', `namevon:${id}`), befehl('SMEMBERS', 'namen'),
+      const anIds = ((await befehl('SMEMBERS', `gesendet:${id}`)) || []).slice(0, HOECHSTENS);
+      const [nam, freunde, ich, alle, anNamen] = await Promise.all([
+        namen(vonIds), liste(id), befehl('GET', `namevon:${id}`), befehl('SMEMBERS', 'namen'), namen(anIds),
       ]);
       if (ich) await befehl('SADD', 'namen', ich); // Namen von vor dieser Liste nachtragen
       // Alle Benutzernamen zum Finden, ohne mich und ohne bestehende Freundinnen
@@ -131,6 +135,7 @@ export default async function handler(req, res) {
         freunde,
         anfragen: vonIds.map((v, n) => ({ id: v, name: nam[n] })).filter((a) => a.name),
         namen: andere,
+        gesendet: anNamen.filter(Boolean),
       });
     }
 
@@ -147,6 +152,8 @@ export default async function handler(req, res) {
       }
       await befehl('SADD', `anfragen:${an}`, id);
       await befehl('EXPIRE', `anfragen:${an}`, JAHR_S);
+      await befehl('SADD', `gesendet:${id}`, an);
+      await befehl('EXPIRE', `gesendet:${id}`, JAHR_S);
       // Mitteilung an sie (falls eingeschaltet); ohne Mitteilung sieht sie die Anfrage beim nächsten Öffnen
       const [ich] = await namen([id]);
       const liste = aboListe(await befehl('GET', `push:${an}`));
@@ -160,8 +167,17 @@ export default async function handler(req, res) {
       const von = req.body.von;
       if (!istId(von) || !Number(await befehl('SISMEMBER', `anfragen:${id}`, von))) return antwort(res, 404, { fehler: 'keine Anfrage' });
       if (aktion === 'annehmen') await befreunden(id, von);
-      else await befehl('SREM', `anfragen:${id}`, von);
+      else { await befehl('SREM', `anfragen:${id}`, von); await befehl('SREM', `gesendet:${von}`, id); }
       return antwort(res, 200, { ok: true });
+    }
+
+    if (aktion === 'zurueckziehen') {
+      const n = normName(req.body.an);
+      const an = n && (await befehl('GET', `name:${n}`));
+      if (!an) return antwort(res, 404, { fehler: 'unbekannt' });
+      await befehl('SREM', `anfragen:${an}`, id);
+      await befehl('SREM', `gesendet:${id}`, an);
+      return antwort(res, 200, { ok: true, name: n });
     }
 
     if (aktion === 'trennen') {

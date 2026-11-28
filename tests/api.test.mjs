@@ -90,6 +90,13 @@ assert.deepEqual((await post(id2, g2, { aktion: 'liste' })).daten.anfragen, []);
 const alleNamen = (await post(id2, g2, { aktion: 'liste' })).daten.namen;
 assert.ok(alleNamen.includes('luna') && alleNamen.includes('erststart'), 'andere Namen dabei');
 assert.ok(!alleNamen.includes('mia') && !alleNamen.includes('elyna') && !alleNamen.includes('lu'), 'ohne mich, Freundin, alten Namen');
+// Anfrage zurückziehen: verschwindet bei ihr und bei mir
+await post(id2, g2, { aktion: 'anfragen', an: 'luna' });
+assert.deepEqual((await post(id2, g2, { aktion: 'liste' })).daten.gesendet, ['luna']);
+assert.equal((await post(id3, g3, { aktion: 'liste' })).daten.anfragen.length, 1);
+assert.equal((await post(id2, g2, { aktion: 'zurueckziehen', an: '@luna' })).code, 200);
+assert.deepEqual((await post(id2, g2, { aktion: 'liste' })).daten.gesendet, []);
+assert.deepEqual((await post(id3, g3, { aktion: 'liste' })).daten.anfragen, [], 'bei ihr weg');
 const liste = await meine(id);
 const mia = liste.find((f) => f.id === id2);
 assert.deepEqual(Object.keys(mia).sort(), ['aktiv', 'art', 'heuteMl', 'id', 'mitteilungen', 'name', 'stufe']);
