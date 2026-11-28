@@ -12,12 +12,16 @@
 //   POST { id, geheim, aktion: 'trennen', mit }        → Freundschaft beenden (beide Seiten)
 // Pro Person nur: öffentliche Kennung, Name, Katzenart, Stufe, heute getrunken, zuletzt aktiv, Mitteilungen an/aus.
 // Nie die geheime Nummer, nie den ganzen Stand.
-import { befehl, istId, pruefeGeheim, antwort, JAHR_S } from './_db.js';
+import { befehl, istId, pruefeGeheim, antwort, JAHR_S, hash } from './_db.js';
 import { aboListe, anAlle } from './push.js';
 import { artNachId, milchBisGross } from '../js/arten.js';
 import { stufeFuerMilch, tagesSchluessel } from '../js/regeln.js';
 
 const HOECHSTENS = 100;
+// Einmalige Übernahme (Wunsch Elyna 2026-11-28): Wer einen dieser Namen als Nächste auf einem neuen Gerät wählt,
+// bekommt das bestehende Konto (z. B. Annik auf ihrem neuen Handy). Danach gilt wieder «vergeben».
+// shortcut: Liste im Code, für weitere Fälle neu veröffentlichen
+const UEBERNAHME = ['annik'];
 
 // Benutzername: 2–20 Buchstaben, Zahlen, _ oder . — klein geschrieben, damit «Lena» und «lena» derselbe Name sind
 export function normName(roh) {
@@ -111,6 +115,15 @@ export default async function handler(req, res) {
       const alt = await befehl('GET', `namevon:${id}`);
       if (alt === n) return antwort(res, 200, { ok: true, name: n });
       if ((await befehl('SET', `name:${n}`, id, 'NX', 'EX', JAHR_S)) !== 'OK') {
+        // nur ein ganz neues Konto (noch ohne Namen) darf übernehmen, und nur einmal
+        if (!alt && UEBERNAHME.includes(n) && (await befehl('SET', `uebernommen:${n}`, id, 'NX', 'EX', JAHR_S)) === 'OK') {
+          const besitzer = await befehl('GET', `name:${n}`);
+          await befehl('SET', `geheim:${besitzer}`, hash(geheim), 'EX', JAHR_S); // ab jetzt gilt die geheime Nummer des neuen Geräts
+          for (const k of ['geheim', 'stand']) await befehl('DEL', `${k}:${id}`); // das leere neue Konto wieder weg
+          await befehl('SREM', 'profile', id);
+          const stand = await befehl('GET', `stand:${besitzer}`);
+          return antwort(res, 200, { ok: true, name: n, uebernommen: { id: besitzer, stand: stand ? JSON.parse(stand) : null } });
+        }
         return antwort(res, 409, { fehler: 'vergeben', vorschlag: await vorschlag(n) });
       }
       if (alt && (await befehl('GET', `name:${alt}`)) === id) await befehl('DEL', `name:${alt}`); // alten Namen freigeben

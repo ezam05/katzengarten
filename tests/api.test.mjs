@@ -72,6 +72,15 @@ assert.equal((await post(id3, g3, { aktion: 'name', name: 'luna' })).daten.name,
 assert.equal((await anfrage(freunde, 'GET', { query: { frei: 'lu' } })).daten.frei, true, 'alter Name wieder frei');
 const neuId = randomUUID(), neuG = randomUUID();
 assert.equal((await post(neuId, neuG, { aktion: 'name', name: 'erststart' })).code, 200, 'Name vor dem ersten Speichern geht');
+// Einmalige Übernahme von «annik»: neues Gerät bekommt das bestehende Konto, danach wieder vergeben
+const anId = randomUUID(), anG = randomUUID(), neuG2 = randomUUID(), neuId2 = randomUUID();
+await anfrage(stand, 'POST', { body: { id: anId, geheim: anG, stand: { v: 1, n: 'annik', t: Date.now(), k: { a: 'tiger', n: 'Tigi', m: 5000 } } } });
+await post(anId, anG, { aktion: 'name', name: 'annik' });
+const ueb = await post(neuId2, neuG2, { aktion: 'name', name: 'Annik' });
+assert.equal(ueb.code, 200); assert.equal(ueb.daten.uebernommen.id, anId); assert.equal(ueb.daten.uebernommen.stand.k.n, 'Tigi');
+assert.equal((await post(anId, neuG2, { aktion: 'liste' })).code, 200, 'neues Gerät hat jetzt Zugang');
+assert.equal((await post(anId, anG, { aktion: 'liste' })).code, 403, 'altes Gerät nicht mehr');
+assert.equal((await post(randomUUID(), randomUUID(), { aktion: 'name', name: 'annik' })).code, 409, 'nur einmal');
 
 // Freundinnen nur über Anfrage + Annehmen; Liste ohne geheime Nummer; ohne Stand nicht dabei
 const meine = async (wer) => (await anfrage(freunde, 'GET', { query: { id: wer } })).daten.freunde;

@@ -2255,9 +2255,33 @@ async function nameSetzen(name) {
   if (!r.ok) return { offline: true }; // z. B. GitHub Pages ohne Server
   daten.name = j.name;
   daten.nameAufServer = true;
+  if (j.uebernommen) kontoUebernehmen(j.uebernommen);
   speichern();
   hochladen(); // Freundinnen sehen den neuen Namen
-  return { ok: true };
+  return { ok: true, uebernommen: !!j.uebernommen };
+}
+
+// Bestehendes Konto auf diesem Gerät weiterführen: Katze, Garten und Streak vom Server (Münzen liegen nur auf dem alten Gerät)
+function kontoUebernehmen({ id, stand }) {
+  if (!istNummer(id)) return;
+  daten.konto.id = id;
+  const s = stand || {};
+  if (s.k?.a) {
+    const art = artNachId(s.k.a);
+    daten.katze = {
+      name: sauber(s.k.n) || neuerName(),
+      artId: art.id,
+      milch: Math.min(milchBisGross(art), Math.max(0, Number(s.k.m) || 0)),
+      status: ['waechst', 'fertig', 'weg'].includes(s.k.s) ? s.k.s : 'waechst',
+    };
+    if (!daten.freigeschaltet.includes(art.id)) daten.freigeschaltet.push(art.id);
+  }
+  if (Array.isArray(s.g)) {
+    daten.garten = s.g.slice(0, 200).map(([a, n, d]) => ({
+      artId: artNachId(a).id, name: sauber(n) || neuerName(), datum: /^\d{4}-\d\d-\d\d$/.test(d) ? d : heute(),
+    }));
+  }
+  daten.streak = Math.max(0, Math.min(9999, Number(s.st) || 0));
 }
 
 function meinName() {
@@ -2369,14 +2393,16 @@ $('#w-los').addEventListener('click', async () => {
   if (r.ungueltig) { fehler('2 bis 20 Zeichen: Buchstaben, Zahlen, _ oder Punkt, ohne Leerzeichen.'); return; }
   $('#w-fehler').hidden = true;
   if (r.offline) { daten.name = name; daten.nameAufServer = false; } // ohne Internet: später reservieren
-  daten.katze = { name: sauber($('#w-katze').value) || neuerName(), artId: willkommen.wahl, milch: 0, status: 'waechst' };
-  if (!daten.freigeschaltet.includes(willkommen.wahl)) daten.freigeschaltet.push(willkommen.wahl);
+  if (!r.uebernommen) {
+    daten.katze = { name: sauber($('#w-katze').value) || neuerName(), artId: willkommen.wahl, milch: 0, status: 'waechst' };
+    if (!daten.freigeschaltet.includes(willkommen.wahl)) daten.freigeschaltet.push(willkommen.wahl);
+  }
   daten.gestartet = true;
   speichern();
   willkommen.huelle.hidden = true;
   letzteZeichnung = '';
   zeichne();
-  kurzeBlase(`Hallo ${daten.name}! Ich bin ${daten.katze.name}. Trink was, dann krieg ich Milch 🍼`, false, 5000);
+  kurzeBlase(r.uebernommen ? `Willkommen zurück, ${daten.name}! Ich bin's, ${daten.katze.name} 😻` : `Hallo ${daten.name}! Ich bin ${daten.katze.name}. Trink was, dann krieg ich Milch 🍼`, false, 5000);
 });
 
 // ---------- Demo-Knopf: versteckt, 3× schnell auf das Holzschild tippen ----------

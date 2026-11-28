@@ -18,7 +18,7 @@ export async function befehl(...args) {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const istId = (s) => typeof s === 'string' && UUID.test(s);
-const hash = (s) => createHash('sha256').update(s).digest('hex');
+export const hash = (s) => createHash('sha256').update(s).digest('hex');
 export const JAHR_S = 365 * 24 * 60 * 60;
 
 // Jede Person hat eine öffentliche Nummer (id) und eine geheime (geheim).
