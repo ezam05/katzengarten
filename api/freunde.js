@@ -136,6 +136,7 @@ export default async function handler(req, res) {
         anfragen: vonIds.map((v, n) => ({ id: v, name: nam[n] })).filter((a) => a.name),
         namen: andere,
         gesendet: anNamen.filter(Boolean),
+        ich, // mein Benutzername laut Server (z. B. nach dem Zusammenführen von Konten)
       });
     }
 

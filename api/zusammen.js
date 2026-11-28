@@ -1,7 +1,8 @@
 // /api/zusammen – EINMALIG: zweites Konto von Elyna («Elyna Tests») in @elyna zusammenführen.
 // Geschützt mit einem Schlüssel, im Code steht nur seine Prüfsumme. Wird nach dem Einsatz wieder gelöscht.
 //   GET  ?schluessel=…&name=elyna            → Vorschau: Freundinnen ohne Benutzernamen mit ihrem Stand
-//   POST { schluessel, name: 'elyna', weg }  → Katzen von «weg» als Geschenk an «name», «weg» löschen
+//   GET  ?schluessel=…&suche=elyna           → alle Konten mit diesem Namen
+//   POST { schluessel, behalten, loeschen, name } → Konten löschen, «behalten» bekommt den Benutzernamen
 import { createHash } from 'node:crypto';
 import { befehl, istId, antwort, JAHR_S } from './_db.js';
 
@@ -25,37 +26,25 @@ export default async function handler(req, res) {
       }
       return antwort(res, 200, { anzahlProfile: ids.length, treffer });
     }
-    const ich = await befehl('GET', `name:${q.name}`);
-    if (!ich) return antwort(res, 404, { fehler: 'name unbekannt' });
-    if (req.method === 'GET') {
-      const ids = (await befehl('SMEMBERS', `freunde:${ich}`)) || [];
-      const liste = [];
-      for (const id of ids) {
-        const s = JSON.parse((await befehl('GET', `stand:${id}`)) || '{}');
-        liste.push({ id, benutzername: await befehl('GET', `namevon:${id}`), n: s.n, katze: s.k, garten: s.g, streak: s.st });
-      }
-      const meins = JSON.parse((await befehl('GET', `stand:${ich}`)) || '{}');
-      return antwort(res, 200, { ich, meinGarten: meins.g?.length ?? 0, meineKatze: meins.k, freunde: liste });
+    // POST { schluessel, behalten, loeschen: [ids], name }: Konten löschen, «behalten» bekommt den Benutzernamen «name»
+    const { behalten, loeschen, name } = q;
+    if (req.method !== 'POST' || !istId(behalten) || !Array.isArray(loeschen) || !loeschen.every(istId) || loeschen.includes(behalten)) return antwort(res, 400, { fehler: 'falsch' });
+    if (!(await befehl('GET', `stand:${behalten}`))) return antwort(res, 404, { fehler: 'behalten unbekannt' });
+    for (const weg of loeschen) {
+      for (const f of (await befehl('SMEMBERS', `freunde:${weg}`)) || []) await befehl('SREM', `freunde:${f}`, weg);
+      for (const a of (await befehl('SMEMBERS', `gesendet:${weg}`)) || []) await befehl('SREM', `anfragen:${a}`, weg);
+      for (const a of (await befehl('SMEMBERS', `anfragen:${weg}`)) || []) await befehl('SREM', `gesendet:${a}`, weg);
+      const n = await befehl('GET', `namevon:${weg}`);
+      if (n && (await befehl('GET', `name:${n}`)) === weg) { await befehl('DEL', `name:${n}`); await befehl('SREM', 'namen', n); }
+      for (const k of ['stand', 'geheim', 'push', 'freunde', 'anfragen', 'gesendet', 'namevon', 'trinken', 'erinnert', 'geschenk']) await befehl('DEL', `${k}:${weg}`);
+      await befehl('SREM', 'profile', weg);
     }
-    const weg = q.weg;
-    if (!istId(weg) || weg === ich || !Number(await befehl('SISMEMBER', `freunde:${ich}`, weg))) return antwort(res, 400, { fehler: 'weg ist keine Freundin' });
-    const s = JSON.parse((await befehl('GET', `stand:${weg}`)) || '{}');
-    const katzen = (Array.isArray(s.g) ? s.g : []).slice(0, 100);
-    if (s.k?.s === 'fertig' && s.k.a) katzen.push([s.k.a, s.k.n, new Date().toISOString().slice(0, 10)]); // grosse Katze, die auf den Garten wartet
-    const alt = JSON.parse((await befehl('GET', `geschenk:${ich}`)) || '{"garten":[]}');
-    alt.garten.push(...katzen);
-    alt.von = s.n || 'deinem zweiten Konto';
-    alt.nr = Date.now();
-    await befehl('SET', `geschenk:${ich}`, JSON.stringify(alt), 'EX', JAHR_S);
-    // zweites Konto löschen
-    for (const f of (await befehl('SMEMBERS', `freunde:${weg}`)) || []) await befehl('SREM', `freunde:${f}`, weg);
-    for (const a of (await befehl('SMEMBERS', `gesendet:${weg}`)) || []) await befehl('SREM', `anfragen:${a}`, weg);
-    for (const a of (await befehl('SMEMBERS', `anfragen:${weg}`)) || []) await befehl('SREM', `gesendet:${a}`, weg);
-    const n = await befehl('GET', `namevon:${weg}`);
-    if (n) { await befehl('DEL', `name:${n}`); await befehl('SREM', 'namen', n); }
-    for (const k of ['stand', 'geheim', 'push', 'freunde', 'anfragen', 'gesendet', 'namevon', 'trinken', 'erinnert']) await befehl('DEL', `${k}:${weg}`);
-    await befehl('SREM', 'profile', weg);
-    return antwort(res, 200, { ok: true, katzen: katzen.length, von: alt.von });
+    if (name) {
+      if ((await befehl('SET', `name:${name}`, behalten, 'NX', 'EX', JAHR_S)) !== 'OK' && (await befehl('GET', `name:${name}`)) !== behalten) return antwort(res, 409, { fehler: 'name vergeben' });
+      await befehl('SET', `namevon:${behalten}`, name, 'EX', JAHR_S);
+      await befehl('SADD', 'namen', name);
+    }
+    return antwort(res, 200, { ok: true, geloescht: loeschen.length, name: await befehl('GET', `namevon:${behalten}`) });
   } catch (e) {
     return antwort(res, 503, { fehler: e.message });
   }

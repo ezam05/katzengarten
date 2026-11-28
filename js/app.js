@@ -2687,7 +2687,8 @@ async function anfrageBeantworten(a, aktion) {
 async function ladeFreunde() {
   zeichneIch();
   try {
-    const { freunde: alle, anfragen, namen, gesendet } = await freundePost({ aktion: 'liste' });
+    const { freunde: alle, anfragen, namen, gesendet, ich } = await freundePost({ aktion: 'liste' });
+    nameVomServer(ich);
     serverDa = true;
     freunde.leer.querySelector('p').textContent = 'Noch keine Freundin da. Gib oben ihren Benutzernamen ein.';
     zeichneFreunde(alle || []);
@@ -2701,11 +2702,22 @@ async function ladeFreunde() {
   }
 }
 
+// Hat der Server einen anderen Benutzernamen für mich (z. B. nach dem Zusammenführen), gilt der
+function nameVomServer(ich) {
+  if (!ich || (ich === daten.name && daten.nameAufServer)) return;
+  daten.name = ich;
+  daten.nameAufServer = true;
+  speichern();
+  spaeterHochladen();
+  zeichneIch();
+}
+
 // Nur die Zahl der Anfragen holen (roter Punkt am Knopf «Freundinnen»)
 async function anfragenPruefen() {
   if (!daten.gestartet) return;
   try {
-    const { anfragen } = await freundePost({ aktion: 'liste' });
+    const { anfragen, ich } = await freundePost({ aktion: 'liste' });
+    nameVomServer(ich);
     $('#anfragen-punkt').hidden = !anfragen?.length;
   } catch { /* ohne Server: kein Punkt */ }
 }
