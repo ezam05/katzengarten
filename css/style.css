@@ -775,7 +775,7 @@ button:focus-visible, [tabindex]:focus-visible {
 .hinzu-knopf { min-height: 46px; padding: 0 16px; border-radius: 14px; background: linear-gradient(#F68A62, var(--orange) 55%, #DE5C33); color: #fff; font-family: var(--schrift-titel); font-weight: 600; font-size: 15px; }
 .hinzu-text { margin: 6px 2px 0; font-size: 14px; font-weight: 700; color: #2F6B1E; }
 .hinzu-text.fehler { color: #C9431F; }
-.hinzu-text[hidden], .anfragen[hidden] { display: none; }
+.hinzu-text[hidden], .anfragen[hidden], .hinzufuegen[hidden] { display: none; }
 .anfragen { margin: 10px 0 4px; }
 .anfrage { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-top: 6px; border-radius: 16px; background: #FFF6E5; }
 .anfrage strong { flex: 1; min-width: 0; font-family: var(--schrift-titel); overflow: hidden; text-overflow: ellipsis; }

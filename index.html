@@ -315,6 +315,14 @@
         <button class="schliessen-knopf" type="button" data-schliessen aria-label="Freundinnen schliessen">✕</button>
       </header>
       <p class="ich-zeile">Du: <button class="ich-name" id="ich-name" type="button" aria-label="Benutzernamen ändern"><span id="ich-name-text">@…</span> <span aria-hidden="true">✏️</span></button></p>
+      <form class="hinzufuegen" id="ich-form" autocomplete="off" hidden>
+        <label class="feld" for="ich-feld">Neuer Benutzername</label>
+        <div class="hinzu-reihe">
+          <input id="ich-feld" type="text" maxlength="21" placeholder="z. B. lena" autocapitalize="none" autocorrect="off" spellcheck="false">
+          <button class="hinzu-knopf" type="submit">Speichern</button>
+        </div>
+        <p class="hinzu-text" id="ich-text" role="status" hidden></p>
+      </form>
       <p class="laden-hinweis ich-hinweis" id="ich-hinweis"></p>
       <form class="hinzufuegen" id="hinzufuegen" autocomplete="off">
         <label class="feld" for="hinzu-name">Freundin hinzufügen</label>

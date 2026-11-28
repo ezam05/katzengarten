@@ -2677,23 +2677,35 @@ async function anfragenPruefen() {
 }
 
 // Eigenen Benutzernamen ändern
-$('#ich-name').addEventListener('click', async () => {
-  let vorschlag = daten.name || '';
-  for (;;) {
-    const roh = prompt('Dein Benutzername (2–20 Zeichen: Buchstaben, Zahlen, _ oder Punkt):', vorschlag);
-    if (roh === null) return;
-    const name = normName(roh);
-    if (!name) { alert('Dieser Name geht nicht: 2 bis 20 Zeichen, nur Buchstaben, Zahlen, _ oder Punkt, ohne Leerzeichen.'); vorschlag = roh; continue; }
-    if (name === daten.name && daten.nameAufServer) return;
+// Feld direkt im Blatt statt prompt(): Pop-ups sind in manchen Apps (z. B. Instagram-Browser) gesperrt
+$('#ich-name').addEventListener('click', () => {
+  const form = $('#ich-form');
+  form.hidden = !form.hidden;
+  $('#ich-text').hidden = true;
+  if (form.hidden) return;
+  $('#ich-feld').value = daten.name || '';
+  $('#ich-feld').focus();
+  $('#ich-feld').select(); // Tippen ersetzt den alten Namen
+});
+
+$('#ich-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const feld = $('#ich-feld');
+  const text = $('#ich-text');
+  const sag = (t) => { text.textContent = t; text.hidden = false; text.classList.add('fehler'); };
+  const name = normName(feld.value);
+  if (!name) return sag('Dieser Name geht nicht: 2 bis 20 Zeichen, nur Buchstaben, Zahlen, _ oder Punkt, ohne Leerzeichen.');
+  if (name !== daten.name || !daten.nameAufServer) {
     const r = await nameSetzen(name);
-    if (r.ok) { zeigeMeldung(`Dein Benutzername ist jetzt @${name}`, false); zeichneIch(); return; }
     if (r.vergeben) {
-      vorschlag = r.vorschlag && confirm(`@${name} ist schon vergeben. @${r.vorschlag} nehmen?`) ? r.vorschlag : name;
-      continue;
+      if (r.vorschlag) feld.value = r.vorschlag;
+      return sag(r.vorschlag ? `@${name} ist schon vergeben. Wie wäre @${r.vorschlag}? Nochmals «Speichern» drücken.` : `@${name} ist schon vergeben. Probier einen anderen.`);
     }
-    zeigeMeldung('Das hat nicht geklappt 😿 Hast du Internet?', false);
-    return;
+    if (!r.ok) return sag('Das hat nicht geklappt 😿 Hast du Internet?');
+    zeigeMeldung(`Dein Benutzername ist jetzt @${name}`, false);
   }
+  $('#ich-form').hidden = true;
+  zeichneIch();
 });
 
 // Freundin über ihren Benutzernamen hinzufügen (Anfrage)
