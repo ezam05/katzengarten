@@ -2655,11 +2655,12 @@ async function anfrageBeantworten(a, aktion) {
 async function ladeFreunde() {
   zeichneIch();
   try {
-    const { freunde: alle, anfragen } = await freundePost({ aktion: 'liste' });
+    const { freunde: alle, anfragen, namen } = await freundePost({ aktion: 'liste' });
     serverDa = true;
     freunde.leer.querySelector('p').textContent = 'Noch keine Freundin da. Gib oben ihren Benutzernamen ein.';
     zeichneFreunde(alle || []);
     zeichneAnfragen(anfragen || []);
+    if (JSON.stringify(namen || []) !== JSON.stringify(alleNamen)) { alleNamen = namen || []; zeichneNamen(); }
   } catch {
     freunde.liste.innerHTML = '';
     freunde.leer.hidden = false;
@@ -2708,6 +2709,30 @@ $('#ich-form').addEventListener('submit', async (e) => {
   zeichneIch();
 });
 
+// Alle Benutzernamen zum Finden: leer = alle, beim Tippen nur die, die so anfangen
+let alleNamen = [];
+const angefragt = new Set();
+function zeichneNamen() {
+  const box = $('#namen-liste');
+  const suche = $('#hinzu-name').value.trim().replace(/^@/, '').toLowerCase();
+  const treffer = alleNamen.filter((n) => n.startsWith(suche));
+  box.innerHTML = '';
+  box.hidden = !treffer.length;
+  for (const n of treffer) {
+    const k = document.createElement('button');
+    k.type = 'button';
+    k.className = 'name-zeile';
+    k.innerHTML = '<strong></strong><span></span>';
+    k.querySelector('strong').textContent = `@${n}`;
+    k.querySelector('span').textContent = angefragt.has(n) ? 'angefragt ✓' : 'Anfrage';
+    k.disabled = angefragt.has(n);
+    k.setAttribute('aria-label', angefragt.has(n) ? `@${n}: schon angefragt` : `Anfrage an @${n} schicken`);
+    k.addEventListener('click', () => { $('#hinzu-name').value = n; $('#hinzufuegen').requestSubmit(); });
+    box.appendChild(k);
+  }
+}
+$('#hinzu-name').addEventListener('input', zeichneNamen);
+
 // Freundin über ihren Benutzernamen hinzufügen (Anfrage)
 $('#hinzufuegen').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -2728,6 +2753,8 @@ $('#hinzufuegen').addEventListener('submit', async (e) => {
     if (j.schon) sag(`Du und @${name} seid schon Freundinnen.`);
     else if (j.befreundet) sag(`Du und @${name} seid jetzt Freundinnen 🐾`);
     else sag(`Anfrage an @${name} geschickt. Sobald sie annimmt, seht ihr euch.`);
+    angefragt.add(name);
+    zeichneNamen();
     ladeFreunde();
   } catch { sag('Das hat nicht geklappt 😿 Hast du Internet?', true); }
 });

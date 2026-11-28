@@ -136,3 +136,5 @@ Entscheid Elyna: «Nur Benutzername, Link weg», Name ändern «Im Freundinnen-B
 - Freundinnen-Blatt: «Du: @name ✏️» zum Ändern, darunter «Freundin hinzufügen» mit Benutzernamen.
 - Die andere bekommt eine **Anfrage** (roter Punkt, Mitteilung) und nimmt an oder lehnt ab. So kann niemand Fremdes einen hinzufügen.
 - Getestet: ungültiger Name abgelehnt, vergebener Name mit Vorschlag, unbekannter Name «@niemand gibt es nicht», Anfrage → roter Punkt → Annehmen → beide sehen sich mit @name, Umbenennen → Freundin sieht den neuen Namen, Karte zeigt @name. Server-Prüfungen bestehen (auch Ablehnen, gegenseitige Anfrage, Freundschaft beenden).
+
+Nachtrag (28.11.2026), Wunsch Elyna «annehmen nötig aber man sieht wer alles schon einen Benutzernamen hat»: Unter «Freundin hinzufügen» stehen alle Benutzernamen. Sobald man einen Buchstaben tippt, nur noch die passenden (Entscheid Elyna). Antippen schickt die Anfrage. Name ändern geht jetzt mit einem Feld im Blatt statt einem Pop-up, weil manche Browser Pop-ups sperren. (Quelle: Gespräch 2026-11-28)

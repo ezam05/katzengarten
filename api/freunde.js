@@ -4,7 +4,7 @@
 //   GET  ?id=<öffentliche Nummer>                       → Freundinnen dieser Person
 //   GET  ?frei=<name>                                  → ist der Name frei? (sonst ein Vorschlag)
 //   POST { id, geheim, aktion: 'name', name }          → eigenen Benutzernamen setzen oder ändern
-//   POST { id, geheim, aktion: 'liste' }               → meine Freundinnen + Anfragen an mich
+//   POST { id, geheim, aktion: 'liste' }               → meine Freundinnen, Anfragen an mich, alle anderen Benutzernamen
 //   POST { id, geheim, aktion: 'anfragen', an }        → Anfrage an Benutzernamen «an»
 //   POST { id, geheim, aktion: 'annehmen', von }       → Anfrage von Nummer «von» annehmen
 //   POST { id, geheim, aktion: 'ablehnen', von }       → Anfrage ablehnen
@@ -112,15 +112,25 @@ export default async function handler(req, res) {
       }
       if (alt && (await befehl('GET', `name:${alt}`)) === id) await befehl('DEL', `name:${alt}`); // alten Namen freigeben
       await befehl('SET', `namevon:${id}`, n, 'EX', JAHR_S);
+      await befehl('SADD', 'namen', n);
+      if (alt) await befehl('SREM', 'namen', alt);
       return antwort(res, 200, { ok: true, name: n });
     }
 
     if (aktion === 'liste') {
       const vonIds = ((await befehl('SMEMBERS', `anfragen:${id}`)) || []).slice(0, HOECHSTENS);
-      const nam = await namen(vonIds);
+      const [nam, freunde, ich, alle] = await Promise.all([
+        namen(vonIds), liste(id), befehl('GET', `namevon:${id}`), befehl('SMEMBERS', 'namen'),
+      ]);
+      if (ich) await befehl('SADD', 'namen', ich); // Namen von vor dieser Liste nachtragen
+      // Alle Benutzernamen zum Finden, ohne mich und ohne bestehende Freundinnen
+      const weg = new Set([ich, ...freunde.map((f) => f.name)]);
+      // shortcut: ganze Liste bis 1000 Namen, bei mehr Nutzerinnen serverseitig nach Anfangsbuchstaben suchen
+      const andere = (alle || []).filter((x) => !weg.has(x)).sort().slice(0, 1000);
       return antwort(res, 200, {
-        freunde: await liste(id),
+        freunde,
         anfragen: vonIds.map((v, n) => ({ id: v, name: nam[n] })).filter((a) => a.name),
+        namen: andere,
       });
     }
 

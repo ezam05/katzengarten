@@ -86,6 +86,10 @@ assert.deepEqual(offen, [{ id, name: 'elyna' }]);
 assert.equal((await post(id2, g2, { aktion: 'annehmen', von: randomUUID() })).code, 404, 'nur echte Anfragen');
 assert.equal((await post(id2, g2, { aktion: 'annehmen', von: id })).code, 200);
 assert.deepEqual((await post(id2, g2, { aktion: 'liste' })).daten.anfragen, []);
+// Alle Benutzernamen zum Finden: ohne mich, ohne Freundinnen, umbenannte nur mit neuem Namen
+const alleNamen = (await post(id2, g2, { aktion: 'liste' })).daten.namen;
+assert.ok(alleNamen.includes('luna') && alleNamen.includes('erststart'), 'andere Namen dabei');
+assert.ok(!alleNamen.includes('mia') && !alleNamen.includes('elyna') && !alleNamen.includes('lu'), 'ohne mich, Freundin, alten Namen');
 const liste = await meine(id);
 const mia = liste.find((f) => f.id === id2);
 assert.deepEqual(Object.keys(mia).sort(), ['aktiv', 'art', 'heuteMl', 'id', 'mitteilungen', 'name', 'stufe']);
