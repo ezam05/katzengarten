@@ -379,10 +379,10 @@ function zeichne() {
   const anteil = Math.min(1, daten.katze.milch / bisGross);
   const breite = 134 * anteil;
   el.balkenFuellung.setAttribute('width', breite > 0 && breite < 18 ? 18 : breite);
-  // Stufe und wie viel Wasser bis zur nächsten Stufe (statt «0/28 l», Befund Usertest 2)
+  // Stufe und wie viel Wasser bis gross (gleiche Zahl wie bei der Auswahl, Wunsch Elyna 2026-11-29)
   const st = stufe();
-  const bisNaechste = Math.max(0, milchFuerStufe(Math.min(3, st + 1), bisGross) - daten.katze.milch);
-  el.balkenText.textContent = st >= 3 ? 'Gross 🎉' : `${['Baby', 'Kätzchen', 'Jung'][st]} · noch ${Math.max(1, Math.ceil(bisNaechste / 1000))} l`;
+  const bisGrossRest = Math.max(0, bisGross - daten.katze.milch);
+  el.balkenText.textContent = st >= 3 ? 'Gross 🎉' : `${['Baby', 'Kätzchen', 'Jung'][st]} · noch ${Math.max(1, Math.ceil(bisGrossRest / 1000))} l`;
 
   // Tropfen-Knopf: Gläser bis zum Ziel
   const n = glaeserBisZiel(ml);
@@ -581,12 +581,47 @@ function inDenGartenBringen() {
   daten.garten.push({ artId: k.artId, name: k.name, datum: heute() });
   daten.muenzen += MUENZEN_GARTEN;
   const name = k.name;
-  neueKatze(naechsteArt());
+  neueKatze(naechsteArt()); // Platzhalter, bis gewählt ist (falls die App vorher zugeht)
   demo.zustand = null;
   speichern();
   zeichne();
-  kurzeBlase(`${name} wohnt jetzt im Garten! +${MUENZEN_GARTEN} 🪙 Ich bin ${daten.katze.name} 🍼`, false, 4500);
+  zeigeMeldung(`${name} wohnt jetzt im Garten! +${MUENZEN_GARTEN} 🪙`, false);
   if (daten.garten.length === GARTEN_GROSS_AB) zeigeMeldung('🌳 3 Katzen! Dein Katzengarten ist grösser geworden.', false);
+  oeffneWahl();
+}
+
+// Nach jeder grossen Katze: selbst wählen, welche als Nächstes kommt (Wunsch Elyna 2026-11-29), nicht automatisch.
+// daten.wahlOffen bleibt gespeichert, bis gewählt ist; so kommt die Frage auch nach dem Schliessen der App wieder.
+function oeffneWahl() {
+  daten.wahlOffen = true;
+  speichern();
+  faecher(false);
+  const liste = $('#wahl-liste');
+  liste.innerHTML = '';
+  const vorher = naechsteArt();
+  for (const art of ARTEN.filter((a) => istFrei(a.id))) {
+    const { svg } = zeichneKatze({ art, groesse: 0, zustand: 'gluecklich', effekte: false });
+    const k = document.createElement('button');
+    k.type = 'button';
+    k.className = 'wahl-karte' + (art.id === vorher ? ' gewaehlt' : '');
+    k.setAttribute('aria-label', `${art.name}, ${art.liter} Liter bis gross`);
+    k.innerHTML = `<svg viewBox="-95 -120 200 130" aria-hidden="true">${svg}</svg><strong>${art.name}</strong><span class="art-liter">${art.liter} l</span>`;
+    k.addEventListener('click', () => katzeGewaehlt(art.id));
+    liste.appendChild(k);
+  }
+  $('#wahl').hidden = false;
+  liste.querySelector('.gewaehlt, button')?.focus();
+}
+
+function katzeGewaehlt(artId) {
+  neueKatze(artId);
+  daten.naechsteArtId = artId;
+  daten.wahlOffen = false;
+  speichern();
+  $('#wahl').hidden = true;
+  letzteZeichnung = '';
+  zeichne();
+  kurzeBlase(`Hallo! Ich bin ${daten.katze.name} 🍼 Noch ${artNachId(artId).liter} l bis gross.`, false, 4500);
 }
 
 function neuesKaetzchenHolen() {
@@ -596,8 +631,8 @@ function neuesKaetzchenHolen() {
   demo.zustand = null;
   speichern();
   zeichne();
-  kurzeBlase(`Hallo! Ich bin ${daten.katze.name}. Ich bleib, wenn du trinkst 🍼`, false, 4500);
-  el.ansage.textContent = `${weg} ist weg. ${daten.katze.name} ist neu bei dir.`;
+  el.ansage.textContent = `${weg} ist weg. Wähle ein neues Kätzchen.`;
+  oeffneWahl(); // auch hier selbst wählen
 }
 
 // Abgehauene Katze für Münzen zurückholen: Milch bleibt, die Streak ist weg
@@ -699,7 +734,7 @@ function zeichneLaden() {
     karte.innerHTML = `${marke}
       <svg class="art-bild" viewBox="-95 -172 200 182" aria-hidden="true">${svg}</svg>
       ${frei ? '' : '<span class="art-schloss" aria-hidden="true">🔒</span>'}
-      <h3>${art.name}</h3>
+      <h3>${art.name} <span class="art-liter">· ${art.liter} l</span></h3>
       ${knopf}${fehlt}`;
     laden.raster.appendChild(karte);
   }
@@ -2859,6 +2894,7 @@ $('#ton-schalter').addEventListener('click', () => {
 
 abrechnen();
 zeichne();
+if (daten.wahlOffen && daten.gestartet) oeffneWahl(); // Wahl der nächsten Katze war noch offen
 zeigeDemoKnopf();
 zeigeTonKnopf();
 geschenkAusLink();

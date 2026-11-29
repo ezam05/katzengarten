@@ -820,6 +820,14 @@ button:focus-visible, [tabindex]:focus-visible {
   text-align: center;
 }
 .art-karte.gewaehlt { box-shadow: 0 0 0 3px var(--tropfen-hell); }
+.art-liter { font-family: var(--schrift-text, inherit); font-weight: 700; font-size: 14px; color: #1C6FAE; white-space: nowrap; }
+/* Nächste Katze wählen */
+.wahl-liste { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+.wahl-karte { display: flex; flex-direction: column; align-items: center; padding: 8px 8px 12px; border-radius: 20px; background: linear-gradient(#E9F6FB, #F1F8E8); font: inherit; color: var(--text-dunkel); min-height: 44px; }
+.wahl-karte:active { transform: scale(.97); }
+.wahl-karte.gewaehlt { box-shadow: 0 0 0 3px var(--tropfen-hell); }
+.wahl-karte svg { width: 100%; height: 110px; }
+.wahl-karte strong { font-family: var(--schrift-titel); font-weight: 600; font-size: 16px; }
 .art-bild { width: 100%; height: 128px; }
 .art-karte.gesperrt .art-bild { filter: grayscale(.65) opacity(.7); }
 .art-schloss {
