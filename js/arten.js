@@ -19,7 +19,8 @@
 //             nase ('tropfen' | normal), wangen (false = keine), wangenGross, schnurrhaare (true | 'lang' | 3),
 //             strich (Dicke der Umrisslinie), strichel (Lücken in der Linie), tusche, aquarell,
 //             ohrStrich (Ohr innen nur ein Strich), ballen (rosa Pfotenballen), kopfForm ('flausch'),
-//             mollig (breiter Körper), babyKopf / babyPfoten (Baby: grösserer Kopf / grössere Pfoten)
+//             mollig (breiter Körper), babyKopf / babyPfoten (Baby: grösserer Kopf / grössere Pfoten),
+//             koenig ('krone' | 'diadem'), umhang (true: Umhang und Kragen), kette ('perlen' statt Hermelinkragen)
 
 export const ARTEN = [
   {
@@ -76,6 +77,31 @@ export const ARTEN = [
     },
     // babyKopf / babyPfoten: so viel grösser sind Kopf und Pfoten beim neugeborenen Baby
     figur: { muster: 'tigerstreifen', schwanz: 'geringelt', ohren: 'rund', mollig: true, strich: 3, babyKopf: 0.3, babyPfoten: 0.45 },
+  },
+  // Königskatzen (Wunsch Elyna 2026-11-29)
+  {
+    id: 'koenig', name: 'Königskater', tage: 28, preis: 14,
+    satz: 'Trägt Krone und Umhang. Milch nur im Goldnapf!',
+    farben: {
+      fell: '#F4C46A', fellDunkel: '#D9A048', bauch: '#FFF4DA', schnauze: '#FFF4DA',
+      streifen: '#C98A2E', umriss: '#6B4423', ohrInnen: '#F5A99B', nase: '#E98A7C',
+      auge: '#3B2414', wange: '#FFB2A0',
+      gold: '#F7CC3A', goldDunkel: '#D9A21E', juwel: '#D7263D', umhang: '#B3122E', umhangDunkel: '#7E0C20', hermelin: '#FFFFFF',
+    },
+    // goldenes Fell mit Stirnstreifen, Flauschschwanz, Krone, roter Umhang mit Hermelinkragen
+    figur: { muster: 'stirn', schwanz: 'flausch', koenig: 'krone', umhang: true, augen: 'rund', wangenGross: true, strich: 2.2 },
+  },
+  {
+    id: 'koenigin', name: 'Königin', tage: 32, preis: 16,
+    satz: 'Schneeweiss, mit Diadem und Perlen. Sehr vornehm.',
+    farben: {
+      fell: '#FBF8FF', fellDunkel: '#DCD3EC', bauch: '#FFFFFF',
+      umriss: '#6E6290', ohrInnen: '#F7C4D2', nase: '#EBA3B6',
+      auge: '#1D2350', irisDunkel: '#5B3FA8', irisHell: '#C7B6FF', lid: '#5A3D6E', wange: '#FBCFE0',
+      gold: '#F7CC3A', goldDunkel: '#D9A21E', juwel: '#E8559A', umhang: '#6B3FA0', umhangDunkel: '#4A2875', perle: '#FFFDF7',
+    },
+    // flauschiger Kopf, Augen mit Verlauf, Diadem, lila Umhang, Perlenkette
+    figur: { kopfForm: 'flausch', schwanz: 'flausch', koenig: 'diadem', umhang: true, kette: 'perlen', augen: 'verlauf', strich: 1.8 },
   },
 ];
 

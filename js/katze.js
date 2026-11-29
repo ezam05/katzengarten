@@ -47,6 +47,47 @@ const KRAUSE = 'M-31 -70 L-27 -57 L-21 -64 L-15 -50 L-8 -61 L0 -47 L8 -61 L15 -5
 const BOHNE = 'M-40 -6 C -52 -32 -50 -72 -42 -98 C -34 -122 -16 -134 2 -134 C 24 -134 42 -122 46 -98 C 52 -70 54 -32 44 -8 C 30 4 -26 4 -40 -6Z';
 const ZZZ = '<g class="k-zzz"><text x="22" y="-64">z</text><text x="34" y="-80" style="font-size:15px">z</text><text x="46" y="-98" style="font-size:19px">Z</text></g>';
 
+// Königliche Teile (Königskater und Königin): Krone, Diadem, Umhang, Hermelinkragen, Perlenkette
+function krone(art, f) {
+  const u = f.umriss, sw = r1(art.figur.strich * 0.8);
+  const gold = `fill="${f.gold}" stroke="${u}" stroke-width="${sw}" stroke-linejoin="round"`;
+  if (art.figur.koenig === 'diadem') {
+    return `<path d="M-24 -119 Q 0 -137 24 -119 L 21 -114 Q 0 -131 -21 -114Z" ${gold}/>
+      <path d="M-8 -127 L0 -143 L8 -127Z" ${gold}/>
+      <path d="M-19 -121 L-14 -134 L-9 -125Z" ${gold}/><path d="M19 -121 L14 -134 L9 -125Z" ${gold}/>
+      <circle cx="0" cy="-131" r="3.6" fill="${f.juwel}" stroke="${u}" stroke-width="1.2"/>
+      <circle cx="0" cy="-144" r="2.2" fill="${f.perle}" stroke="${u}" stroke-width="1"/>
+      <circle cx="-14" cy="-135" r="1.8" fill="${f.perle}" stroke="${u}" stroke-width="1"/><circle cx="14" cy="-135" r="1.8" fill="${f.perle}" stroke="${u}" stroke-width="1"/>`;
+  }
+  // Krone, leicht schief aufgesetzt
+  return `<g transform="rotate(-7 0 -124)">
+    <path d="M-20 -121 L-23 -147 L-11 -134 L0 -153 L11 -134 L23 -147 L20 -121Z" ${gold}/>
+    <path d="M-15 -127 L-17 -140 M15 -127 L17 -140" stroke="${f.goldDunkel}" stroke-width="2" stroke-linecap="round"/>
+    <rect x="-22" y="-128" width="44" height="9" rx="2.5" fill="${f.goldDunkel}" stroke="${u}" stroke-width="${sw}"/>
+    <circle cx="-12" cy="-123.5" r="2.4" fill="${f.juwel}"/><circle cx="0" cy="-123.5" r="3" fill="${f.juwel}"/><circle cx="12" cy="-123.5" r="2.4" fill="${f.juwel}"/>
+    <circle cx="-23" cy="-148" r="2.6" ${gold}/><circle cx="0" cy="-155" r="3" ${gold}/><circle cx="23" cy="-148" r="2.6" ${gold}/>
+    <circle cx="-3" cy="-140" r="1.6" fill="#fff" opacity=".8"/></g>`;
+}
+
+// Umhang hinter dem Körper: sieht links und rechts hervor
+function umhang(art, f) {
+  return `<path d="M-30 -62 C -58 -52 -64 -18 -58 0 C -30 7 30 7 58 0 C 64 -18 58 -52 30 -62Z" fill="${f.umhang}" ${linie(art, f)}/>
+    <path d="M-48 -38 C -52 -24 -52 -12 -50 -2 M48 -38 C 52 -24 52 -12 50 -2" stroke="${f.umhangDunkel}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+}
+
+// Kragen am Hals: Hermelin (weiss mit schwarzen Schwänzchen) oder Perlenkette
+function kragen(art, f) {
+  const u = f.umriss;
+  if (art.figur.kette === 'perlen') {
+    let s = '';
+    for (let x = -24; x <= 24; x += 6) s += `<circle cx="${x}" cy="${r1(-61 + 12 * (1 - (x / 24) ** 2))}" r="3.1" fill="${f.perle}" stroke="${u}" stroke-width="1"/>`;
+    return s + `<path d="M0 -46 L-4 -40 L0 -33 L4 -40Z" fill="${f.juwel}" stroke="${u}" stroke-width="1.2" stroke-linejoin="round"/>`;
+  }
+  return `<path d="M-31 -66 Q 0 -47 31 -66 L 29 -55 Q 0 -36 -29 -55Z" fill="${f.hermelin}" stroke="${u}" stroke-width="${r1(art.figur.strich * 0.8)}" stroke-linejoin="round"/>
+    <path d="M-20 -56 l0 4 M-8 -52 l0 4 M20 -56 l0 4 M8 -52 l0 4" stroke="#222" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="0" cy="-46" r="4.6" fill="${f.gold}" stroke="${u}" stroke-width="1.4"/><circle cx="0" cy="-46" r="2" fill="${f.juwel}"/>`;
+}
+
 // Streifen, der an einem Ende dick ist und spitz zuläuft (Tiger)
 function spitz(x, y, laenge, dicke, winkel, farbe, extra = '') {
   const l = laenge, d = dicke;
@@ -129,7 +170,7 @@ function pfoten(art, f, gross = 1) {
 }
 
 function koerper(art, f, id, pfotenGross = 1) {
-  let s = `<path d="${KOERPER}" fill="${f.fell}"/>
+  let s = (art.figur.umhang ? umhang(art, f) : '') + `<path d="${KOERPER}" fill="${f.fell}"/>
     <g clip-path="url(#${id}-koerper)">${koerperMuster(art, f)}</g>
     <path d="${KOERPER}" fill="none" ${linie(art, f)}/>`;
   if (art.figur.extra === 'maehne') {
@@ -364,6 +405,8 @@ function kopf(art, f, zustand, k, id) {
       <circle cx="0" cy="-42" r="1.5" fill="${f.umriss}"/><path d="M0 -42 L0 -38.5" stroke="${f.umriss}" stroke-width="1.6" stroke-linecap="round"/>
       <circle cx="-2.6" cy="-48.5" r="1.5" fill="#fff" opacity=".8"/>`;
   }
+  if (fig.umhang) s += kragen(art, f);
+  if (fig.koenig) s += krone(art, f);
   return s;
 }
 
@@ -558,7 +601,7 @@ export function zeichneKatze({ art, groesse = 1, zustand = 'gluecklich', pose = 
   const g = Math.max(0, Math.min(1, groesse));
   const k = 1 - g;              // 1 = Baby, 0 = gross
   const s = 0.55 + 0.45 * g;    // Gesamtgrösse: Baby halb so gross
-  const ohrOben = fig.extra === 'toast' ? -158 : fig.ohren === 'rund' ? -136 : -147;
+  const ohrOben = fig.koenig === 'krone' ? -158 : fig.extra === 'toast' ? -158 : fig.ohren === 'rund' ? -136 : -147;
   const wolke = fig.schwanz === 'flausch' || fig.schwanz === 'wolke';
   const L = linie(art, f);
   let figur;
