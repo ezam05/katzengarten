@@ -700,7 +700,6 @@ function zeichneLaden() {
       <svg class="art-bild" viewBox="-95 -172 200 182" aria-hidden="true">${svg}</svg>
       ${frei ? '' : '<span class="art-schloss" aria-hidden="true">🔒</span>'}
       <h3>${art.name}</h3>
-      <p class="art-tage">${art.satz}<br>${zahl(milchBisGross(art) / 1000)} l Wasser bis gross</p>
       ${knopf}${fehlt}`;
     laden.raster.appendChild(karte);
   }

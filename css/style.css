@@ -849,13 +849,12 @@ button:focus-visible, [tabindex]:focus-visible {
   box-shadow: 0 1px 4px rgba(0, 0, 0, .1);
 }
 .art-karte h3 {
-  margin: 4px 0 0;
+  margin: 4px 0 10px;
   font-family: var(--schrift-titel);
   font-weight: 600;
   font-size: 17px;
   color: var(--text-dunkel);
 }
-.art-tage { margin: 2px 0 10px; font-size: 13px; color: #55616B; }
 .art-knopf {
   width: 100%;
   min-height: 44px;
