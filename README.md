@@ -1,8 +1,8 @@
 # Katzengarten 🐾
 
-Handy-App (PWA) im Cartoon-Stil: Du trinkst Wasser, dein Kätzchen bekommt dafür Milch und wird gross. Grosse Katzen ziehen in deinen Katzengarten. Dazu ein Widget für den iPhone-Startbildschirm und eine Ansicht für den Computer.
+Handy-App (PWA) im Cartoon-Stil: Du trinkst Wasser, dein Kätzchen bekommt dafür Milch und wird gross. Grosse Katzen ziehen in deinen Katzengarten. Dazu eine Ansicht für den Computer.
 
-**App:** https://katzengarten.vercel.app · **Widget:** [`widget/Katzengarten.js`](widget/Katzengarten.js) (Scriptable) · **Computer:** https://katzengarten.vercel.app/uhr.html (Link aus der App)
+**App:** https://katzengarten.vercel.app · **Computer:** https://katzengarten.vercel.app/uhr.html (Link aus der App)
 
 Projekt im Modul Vibe Coding, HF Interaction Design, Schule für Gestaltung Zürich, Herbst 2026.
 
@@ -16,7 +16,7 @@ Katzengarten macht aus Trinken Fürsorge. Jedes Glas Wasser wird zu Milch für e
 
 Allein ist Trinken langweilig, darum trinkt man zusammen. Man fügt Freundinnen über ihren Benutzernamen hinzu und sieht dann, wie es den Freundinnen geht: wie gross ihre Katze schon ist und ob sie heute noch trinken müssen. So motiviert man sich gegenseitig. Hängt eine Freundin hinterher, stupst man sie an, und sie bekommt eine Mitteilung aufs Handy: «Trink was! 💧».
 
-Das Widget auf dem Startbildschirm zeigt auf einen Blick, wie viel heute noch fehlt, ohne dass man die App öffnen muss.
+Die Katze erinnert per Mitteilung, wenn man lange nichts getrunken hat.
 
 > Für junge Erwachsene, die im Alltag vergessen, genug zu trinken, entwickle ich eine App, mit der sie zusammen mit ihren Freundinnen Kätzchen grossziehen, indem sie Wasser trinken und sich gegenseitig anstupsen, wenn sie unterwegs, in der Schule oder bei der Arbeit sind.
 
@@ -25,7 +25,7 @@ Das Widget auf dem Startbildschirm zeigt auf einen Blick, wie viel heute noch fe
 
 ## Weg der Webseite
 
-Entwicklung → GitHub (`ezam05/katzengarten`) → Vercel (Webseite und Server) → App auf dem Handy (iPhone und Android) und am Computer → Widget (Scriptable). Alle Nutzerinnen haben eine eigene Nummer, ihr Stand liegt in einer Datenbank (Upstash Redis), damit Freundinnen, Computer und Widget den gleichen Stand sehen.
+Entwicklung → GitHub (`ezam05/katzengarten`) → Vercel (Webseite und Server) → App auf dem Handy (iPhone und Android) und am Computer. Alle Nutzerinnen haben eine eigene Nummer, ihr Stand liegt in einer Datenbank (Upstash Redis), damit Freundinnen und Computer den gleichen Stand sehen.
 
 ## Mitteilungen (Erinnerung und Anstupsen)
 
@@ -35,16 +35,6 @@ Entwicklung → GitHub (`ezam05/katzengarten`) → Vercel (Webseite und Server) 
 
 **Anstupsen:**
 Im Freunde-Blatt «🔔 Mitteilungen einschalten». Stupst dich danach eine Freundin an, kommt eine Mitteilung der App: «Mia stupst dich an 💧 – Trink was! Kiwi wartet auf Milch 🍼». Antippen öffnet die App. Auf dem iPhone geht das nur, wenn Katzengarten auf dem Home-Bildschirm liegt (ab iOS 16.4). Hat die Freundin keine Mitteilungen eingeschaltet, geht das Anstupsen wie früher als Nachricht über WhatsApp oder Nachrichten. Dieselbe Person kann man höchstens alle 30 Minuten anstupsen. Technik: `api/push.js` (Web Push mit `web-push`, Schlüssel liegen in der Datenbank), `sw.js` zeigt die Mitteilung.
-
-## Widget
-
-`widget/Katzengarten.js` für die Gratis-App Scriptable. Zeigt deine Katze in einem Wasser-Ring und **wie viel du heute noch trinken musst**, dazu Name, Stufe und Streak. Die Katze schaut hungrig, wenn du hinter dem Plan bist. Grössen: klein, mittel, gross (mit den Katzen aus dem Garten) und Sperrbildschirm.
-
-1. In der App: Zahnrad «Einstellungen» → «Widget-Code kopieren».
-2. Script in Scriptable anlegen und einmal öffnen, den Code einfügen.
-3. Startbildschirm gedrückt halten → ＋ → Scriptable → Widget hinzufügen → Script «Katzengarten».
-
-Die Katzenbilder fürs Widget liegen in `bilder/widget/` (je Katze × Stufe × glücklich/hungrig), gerendert aus denselben Zeichnungen wie in der App (`js/katze.js`).
 
 ## App starten
 
@@ -77,7 +67,7 @@ Regeln prüfen: `node tests/regeln.test.mjs`
 - **Laden** (unten links oder gelbes Plus): Katzen mit Münzen freischalten. Jeder Tag mit 2 l gibt 1 🪙.
 - **Freundin** (runder Knopf oben rechts): ihre Katze, ihr Wasserstand, Anstupsen, ihr Katzengarten.
 - **Abhauen:** Die Katze stirbt nie, aber sie haut ab, wenn du an einem Tag unter 1 l trinkst oder zwei Tage hintereinander unter 1,5 l. Vorher warnt sie («Trink heute mehr, sonst hau ich ab! 🧳»). Dann bleiben Pfotenspuren und ein Zettel. Mit **4 🪙 holst du sie zurück** (Milch bleibt, Streak ist weg), oder du holst ein neues Kätzchen.
-- **Einstellungen** (Zahnrad oben rechts): Ton an/aus, Name der Katze, eigener Benutzername, Erinnerungen (Mitteilungen), Computer, Widget. Das Namensschild der Katze und «Du: @name ✏️» bei den Freundinnen öffnen die Einstellungen beim passenden Feld.
+- **Einstellungen** (Zahnrad oben rechts): Ton an/aus, Name der Katze, eigener Benutzername, Erinnerungen (Mitteilungen), Computer. Das Namensschild der Katze und «Du: @name ✏️» bei den Freundinnen öffnen die Einstellungen beim passenden Feld.
 
 ## Katzen
 
@@ -126,6 +116,7 @@ Der Knopf «🧪 Demo» ist versteckt. **3× schnell auf das Holzschild (Wassers
 - **2026-11-26**: Erinnerung als Mitteilung (Wunsch Elyna). Zeitplan über GitHub Actions statt Vercel, weil Vercel im Gratis-Plan nur einmal am Tag einen Zeitplan erlaubt. Die App lädt dafür die Zeit des letzten Getränks mit hoch (`lt`).
 - **2026-11-27**: Alle Katzen kosten im Laden nur noch halb so viele Münzen (Wunsch Elyna): Toastkatze 4, Mollige Tigerkatze 5, Glückskatze 7, UU II AA 10, Wolkenkatze 11, Kleiner Tiger 15. Wie lange sie bis gross brauchen, bleibt gleich.
 - **2026-11-27**: Usertest 2 mit frischem Blick (`USERTEST.md`), alle 13 Befunde umgesetzt: Sprechblasen brechen um statt abgeschnitten zu werden; am Laptop steht links neben dem Handy eine Projekt-Seite (Titel, Problem, Idee, QR-Code «auf dem Handy öffnen», Links); Knöpfe mit Beschriftung (Freundinnen, Ton, Erinnern mit Glocke statt Uhr, Katzen, Garten); unter dem Tropfen «noch 7 Gläser»; Holzschild «0,25 l von 2 l heute», die Flasche heisst nur noch «Milch»; Balken «Baby · noch 10 l» statt «0/28 l»; nach dem ersten Glas fragt die App einmal «Soll ich dich erinnern?» (iPhone-Safari: Anleitung für den Home-Bildschirm); Abhau-Regel mit Zahlen im Willkommen; **Freundinnen nur noch über Einladung**: Einladungslink `#einladung=<Nummer>` verbindet beide auf dem Server (`api/freunde.js`, Sets `freunde:<id>`), die Liste zeigt nur Verbundene, Anstupsen nur unter Freundinnen, «Freundschaft beenden»; Anfangsbuchstabe statt gleichem Gesicht; überall «Freundin» statt «Kollegin», «Meine Katze schicken» entfernt; Anstups-Hinweis sagt klar, ob eine Mitteilung oder eine Nachricht kommt; Laden-Symbol statt Plus. Frühere Freundinnen aus der alten Liste werden nicht automatisch übernommen (man lädt sich neu ein), damit niemand ungewollt verbunden wird.
+- **2026-11-29**: Widget entfernt (Wunsch Elyna «entferne alles mit Widget»): Abschnitt in den Einstellungen, Script `widget/` und Bilder `bilder/widget/` gelöscht (bleiben im Verlauf von Git). Der Server-Stand bleibt, Freundinnen und Computer brauchen ihn.
 - **2026-11-29**: Apple Watch aus der App entfernt (Wunsch Elyna «nehme alles mit dem Apple Watch weg in der PWA»): kein Abschnitt und kein Link mehr in den Einstellungen. `uhr.html` bleibt als Ansicht für den Computer.
 - **2026-11-28 (Abend)**: Annik bekommt ihr bestehendes Konto @annik auf einem neuen Gerät (Wunsch Elyna): Wer als Nächste auf einem neuen Gerät den Benutzernamen «annik» wählt, übernimmt das Konto einmalig (Katze, Garten, Streak, Freundinnen; Münzen liegen nur auf dem alten Gerät). Das alte Gerät hat danach keinen Zugang mehr. Liste `UEBERNAHME` in `api/freunde.js`.
 - **2026-11-28 (Abend)**: Elynas drei Konten zusammengeführt (Wunsch Elyna «Elyna und Elyna Tests sind eine Person»): Das iPhone-Konto mit Katze Luna bleibt und heisst jetzt @elyna; @elyna (Nala weggelaufen) und ein altes «Elyna» vom 26.11. sind gelöscht (Entscheid Elyna). Dafür kurz ein geschütztes Einmal-Werkzeug auf dem Server, danach wieder entfernt. Neu bleibt: Die App übernimmt den Benutzernamen vom Server, falls er dort anders ist.
@@ -146,8 +137,8 @@ Der Knopf «🧪 Demo» ist versteckt. **3× schnell auf das Holzschild (Wassers
 - [x] Eigener Usertest (`USERTEST.md`)
 - [x] Wachsen in Stufen, Zurückholen für 4 🪙, Erster Start, Demo versteckt, keine Milch-Grenze
 - [x] Ohne Internet (Service Worker `sw.js`, 2026-11-26)
-- [x] Vercel, Nummern und Datenbank, damit Uhr, Freundin und Widget live sind
-- [x] Scriptable-Widget (`widget/Katzengarten.js`, 2026-11-26)
+- [x] Vercel, Nummern und Datenbank, damit Uhr, Freundin und Computer live sind
+- [x] ~~Scriptable-Widget (2026-11-26)~~ entfernt am 2026-11-29 (Wunsch Elyna)
 - [x] Anstupsen als Mitteilung (Web Push, 2026-11-26); auf echten Handys noch zu testen
 - [x] Erinnerung «Ich hab Hunger auf Milch 🥺» als Mitteilung (2026-11-26, Zeitplan über GitHub Actions); auf echten Handys noch zu testen
 - [x] Mitteilungen auch am Computer (2026-11-26, mehrere Geräte pro Person)

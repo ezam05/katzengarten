@@ -798,7 +798,7 @@ button:focus-visible, [tabindex]:focus-visible {
 .schalter[aria-checked="true"] .schalter-knopf { transform: translateX(20px); }
 #geraete .hinzufuegen { margin-top: 14px; }
 
-/* Uhr und Widget */
+/* Einstellungen: Abschnitte */
 .geraete-titel {
   margin: 18px 0 0;
   font-family: var(--schrift-titel);
@@ -807,22 +807,6 @@ button:focus-visible, [tabindex]:focus-visible {
   color: var(--text-dunkel);
 }
 .geraete-titel:first-of-type { margin-top: 10px; }
-.geraete-schritte { margin: 8px 0 12px; padding-left: 22px; font-size: 14px; line-height: 1.45; color: #55616B; }
-.geraete-schritte li + li { margin-top: 6px; }
-.geraete-schritte a { color: #1C6FAE; font-weight: 700; }
-.widget-code {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: #F2F7FA;
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 13px;
-  color: #2E3A44;
-  text-align: center;
-  word-break: break-all;
-  user-select: all;
-  -webkit-user-select: all;
-}
 
 .laden-raster { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .art-karte {
@@ -1315,4 +1299,3 @@ button:focus-visible, [tabindex]:focus-visible {
   .trink-pop { animation-duration: 1.2s; }
   .spritzer { animation: none; opacity: 0; }
 }
-.geraete-schritte .zweit-knopf { margin-top: 8px; }

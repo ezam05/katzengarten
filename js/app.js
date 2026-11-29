@@ -2158,8 +2158,7 @@ async function teilen({ titel, text, url }, erfolg) {
   }
 }
 
-// ---------- Einstellungen: Ton, Namen, Erinnern, Computer und Widget (Zahnrad oben rechts) ----------
-// Das Scriptable-Widget (widget/Katzengarten.js) liest den Stand über die öffentliche Nummer.
+// ---------- Einstellungen: Ton, Namen, Erinnern, Computer (Zahnrad oben rechts) ----------
 
 const geraete = { huelle: $('#geraete'), zurueckFokus: null };
 
@@ -2167,13 +2166,12 @@ const geraete = { huelle: $('#geraete'), zurueckFokus: null };
 function oeffneGeraete(fokus) {
   geraete.zurueckFokus = document.activeElement;
   faecher(false);
-  $('#widget-code').textContent = daten.konto.id;
   $('#katze-feld').value = daten.katze.name;
   $('#ich-feld').value = daten.name || '';
   $('#ich-text').hidden = true;
   zeigeTonKnopf();
   zeichneMitteilungen();
-  hochladen(); // damit das Widget gleich Daten findet
+  hochladen(); // damit der Computer gleich den aktuellen Stand sieht
   geraete.huelle.hidden = false;
   const ziel = typeof fokus === 'string' && $(fokus);
   if (ziel) { ziel.focus(); ziel.select(); } else geraete.huelle.querySelector('.schliessen-knopf').focus();
@@ -2196,38 +2194,12 @@ function schliesseGeraete() {
   geraete.zurueckFokus?.focus?.();
 }
 
-async function widgetCodeKopieren() {
-  try {
-    await navigator.clipboard.writeText(daten.konto.id);
-    zeigeMeldung('Widget-Code kopiert 📋 Jetzt das Script in Scriptable öffnen.', false);
-  } catch {
-    prompt('Widget-Code kopieren:', daten.konto.id);
-  }
-}
-
 geraete.huelle.querySelectorAll('[data-schliessen]').forEach((x) => x.addEventListener('click', schliesseGeraete));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') schliesseGeraete(); });
 $('#computer-schicken').addEventListener('click', () => teilen(
   { titel: 'Katzengarten 💻', text: `${daten.katze.name} für den Computer`, url: uhrLink() },
   'Öffne den Link am Computer und tipp auf «Erinnerungen auf diesem Gerät» 💻 Schick ihn nur dir selbst (er enthält deine geheime Nummer).',
 ));
-$('#widget-code-kopieren').addEventListener('click', widgetCodeKopieren);
-
-// Scriptable-Script in die Zwischenablage (dann in Scriptable mit ＋ einfügen)
-$('#script-kopieren').addEventListener('click', async () => {
-  try {
-    // ClipboardItem mit Promise: Safari erlaubt das Kopieren nur direkt beim Antippen
-    const text = fetch('widget/Katzengarten.js').then((r) => { if (!r.ok) throw new Error(); return r.text(); });
-    if (window.ClipboardItem) {
-      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) })]);
-    } else {
-      await navigator.clipboard.writeText(await text);
-    }
-    zeigeMeldung('Script kopiert 📋 Jetzt Scriptable öffnen, ＋ tippen und einfügen.', false);
-  } catch {
-    window.open('widget/Katzengarten.js', '_blank'); // ohne Zwischenablage: Text zum Markieren öffnen
-  }
-});
 
 // ---------- Benutzername und Freundinnen ----------
 // Jede hat einen eindeutigen Benutzernamen (z. B. «lena»). Freundinnen verbinden sich über den Namen:
