@@ -2126,13 +2126,12 @@ $('#demo-fr-fertig').addEventListener('click', () => {
   zeichne();
 });
 
-// ---------- Apple Watch ----------
-// Die Uhr öffnet Links aus Nachrichten oder Mail. Der Link nimmt den Stand mit
-// (Katze, getrunken, Zustand). Live auf der Uhr geht erst mit dem Server.
+// ---------- Link für den Computer (uhr.html) ----------
+// Der Link nimmt den Stand mit (Katze, getrunken, Zustand) und die Nummern, damit die Seite live ist.
 
 function uhrLink() {
   const k = daten.katze;
-  // i/x: öffentliche und geheime Nummer, damit die Uhr live anzeigt und Wasser eintragen kann
+  // i/x: öffentliche und geheime Nummer, damit die Seite live anzeigt und Wasser eintragen kann
   const p = new URLSearchParams({ n: k.name, a: k.artId, m: k.milch, s: k.status, h: heuteMl(), z: aktuellerZustand(), t: jetzt(), i: daten.konto.id, x: daten.konto.geheim });
   return new URL(`uhr.html#${p}`, location.href).href;
 }
@@ -2159,12 +2158,7 @@ async function teilen({ titel, text, url }, erfolg) {
   }
 }
 
-async function aufDieUhr() {
-  await teilen({ titel: 'Katzengarten ⌚', text: `${daten.katze.name} für die Apple Watch`, url: uhrLink() },
-    'Schick den Link nur dir selbst (er enthält deine geheime Nummer) und tipp ihn auf der Uhr an ⌚');
-}
-
-// ---------- Einstellungen: Ton, Namen, Erinnern, Uhr und Widget (Zahnrad oben rechts) ----------
+// ---------- Einstellungen: Ton, Namen, Erinnern, Computer und Widget (Zahnrad oben rechts) ----------
 // Das Scriptable-Widget (widget/Katzengarten.js) liest den Stand über die öffentliche Nummer.
 
 const geraete = { huelle: $('#geraete'), zurueckFokus: null };
@@ -2213,7 +2207,6 @@ async function widgetCodeKopieren() {
 
 geraete.huelle.querySelectorAll('[data-schliessen]').forEach((x) => x.addEventListener('click', schliesseGeraete));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') schliesseGeraete(); });
-$('#uhr-schicken').addEventListener('click', aufDieUhr);
 $('#computer-schicken').addEventListener('click', () => teilen(
   { titel: 'Katzengarten 💻', text: `${daten.katze.name} für den Computer`, url: uhrLink() },
   'Öffne den Link am Computer und tipp auf «Erinnerungen auf diesem Gerät» 💻 Schick ihn nur dir selbst (er enthält deine geheime Nummer).',
@@ -2430,7 +2423,7 @@ $('#schild').addEventListener('click', () => {
 
 
 // ---------- Server (Vercel): immer aktuell ----------
-// Jedes Handy hat eine öffentliche Nummer (für Freundinnen) und eine geheime (zum Speichern, für die Uhr).
+// Jedes Handy hat eine öffentliche Nummer (für Freundinnen) und eine geheime (zum Speichern, für den Computer).
 // Gibt es keinen Server (z. B. auf GitHub Pages), läuft alles wie bisher nur auf dem Handy.
 
 let serverDa = null; // null = noch nicht geprüft, true / false
@@ -2468,7 +2461,7 @@ async function hochladen() {
   } catch { serverDa = false; serverFehlerUm = Date.now(); }
 }
 
-// Wasser von der Uhr abholen und die Katze der Freundin neu laden
+// Wasser vom Computer abholen und die Katze der Freundin neu laden
 async function abgleichen() {
   try {
     const { liste } = await api('trinken', { method: 'POST', body: JSON.stringify({ id: daten.konto.id, geheim: daten.konto.geheim, aktion: 'abholen' }) });
@@ -2476,8 +2469,8 @@ async function abgleichen() {
     serverDa = true;
     if (warWeg) spaeterHochladen(); // Server ist wieder da: Stand nachliefern
     if (liste?.length) {
-      spielenEnde(); // Neues von der Uhr
-      // Demo-Uhr (vorgestellte Tage) gilt auch für Wasser von der Uhr, sonst landet es im falschen Tag
+      spielenEnde(); // Neues vom Computer
+      // Demo-Uhr (vorgestellte Tage) gilt auch für Wasser vom Computer, sonst landet es im falschen Tag
       const versatz = (daten.demoVersatz || 0) * TAG_MS;
       for (const e of liste) daten.eintraege.push({ ml: e.ml, zeit: Math.min(e.zeit + versatz, jetzt()) });
       literMuenzenAbgleichen();
@@ -2486,7 +2479,7 @@ async function abgleichen() {
       letzteZeichnung = '';
       zeichne();
       const summe = liste.reduce((s, e) => s + e.ml, 0);
-      kurzeBlase(`⌚ +${dl(summe)} von der Uhr!${portion > 0 ? ' Mmh, Milch 😋' : ''}`, false, 3500);
+      kurzeBlase(`💻 +${dl(summe)} vom Computer!${portion > 0 ? ' Mmh, Milch 😋' : ''}`, false, 3500);
     }
   } catch {
     if (serverDa === null) serverDa = false;
