@@ -6,7 +6,7 @@
 //   id      – kurzer, eindeutiger Name (für das Speichern)
 //   name    – Anzeigename
 //   liter   – so viele Liter Milch (= getrunkenes Wasser) braucht das Baby, bis es gross ist.
-//             Höchstens 10 l, ganze Zahlen (Wunsch Elyna 2026-11-29: früher 14–64 l, verhältnisgleich verkleinert)
+//             7 bis 10 l, ganze Zahlen (Wunsch Elyna 2026-11-29: früher 14–64 l, im gleichen Verhältnis auf 7–10 l verteilt)
 //   preis   – Münzen zum Freischalten
 //   gratis  – true: von Anfang an freigeschaltet
 //   satz    – kurzer Charakter-Satz für den Laden
@@ -24,7 +24,7 @@
 
 export const ARTEN = [
   {
-    id: 'toast', name: 'Toastkatze', liter: 2, preis: 4, gratis: true,
+    id: 'toast', name: 'Toastkatze', liter: 7, preis: 4, gratis: true,
     satz: 'Kuschelt sich am liebsten in ihr Brot.',
     farben: {
       fell: '#F6BE78', fellDunkel: '#E19A55', bauch: '#FFF3DF', schnauze: '#FFF3DF',
@@ -35,7 +35,7 @@ export const ARTEN = [
     figur: { muster: 'tiger', schwanz: 'geringelt', extra: 'toast', strich: 1.8, augen: 'rund', mund: 'lachen', wangenGross: true, schnurrhaare: 3 },
   },
   {
-    id: 'tiger', name: 'Mollige Tigerkatze', liter: 3, preis: 5,
+    id: 'tiger', name: 'Mollige Tigerkatze', liter: 7, preis: 5,
     satz: 'Schaut immer nach oben, ob es Milch gibt.',
     farben: {
       fell: '#F1ECE4', fellDunkel: '#9E9893', bauch: '#FCF8F0', schnauze: '#FCF8F0',
@@ -46,7 +46,7 @@ export const ARTEN = [
     figur: { form: 'bohne', muster: 'tiger', schwanz: 'geringelt', augen: 'weiss', schnurrhaare: 'lang', tusche: true, aquarell: true, strich: 2.6 },
   },
   {
-    id: 'glueck', name: 'Glückskatze', liter: 4, preis: 7,
+    id: 'glueck', name: 'Glückskatze', liter: 8, preis: 7,
     satz: 'Dreifarbig, mit Glöckchen. Bringt Glück!',
     farben: {
       fell: '#FFFFFF', fellDunkel: '#ECE6DA', bauch: '#FFFFFF', fleckA: '#E5A86A', fleckB: '#3A3533',
@@ -57,7 +57,7 @@ export const ARTEN = [
     figur: { muster: 'dreifarbig', schwanz: 'normal', extra: 'gloeckchen', strich: 4, strichel: '30 3', augen: 'gross', mund: 'keiner', nase: 'tropfen', wangen: false, ohrStrich: true, ballen: true },
   },
   {
-    id: 'wolke', name: 'Wolkenkatze', liter: 7, preis: 11,
+    id: 'wolke', name: 'Wolkenkatze', liter: 9, preis: 11,
     satz: 'Flauschig wie eine Wolke, mit blauen Augen.',
     farben: {
       fell: '#F2F2F8', fellDunkel: '#C4BED8', bauch: '#FFFFFF',
@@ -68,7 +68,7 @@ export const ARTEN = [
     figur: { form: 'stehend', muster: 'stirn', schwanz: 'wolke', extra: 'maehne', kopfForm: 'flausch', augen: 'verlauf', strich: 1.8 },
   },
   {
-    id: 'tigerbaby', name: 'Kleiner Tiger', liter: 9, preis: 15,
+    id: 'tigerbaby', name: 'Kleiner Tiger', liter: 10, preis: 15,
     satz: 'Rund, gestreift und brüllt nur aus Spass.',
     farben: {
       fell: '#F08A2C', fellDunkel: '#D8741E', bauch: '#F7B25A', pfote: '#FFFFFF', schnauze: '#FFFFFF',
@@ -80,7 +80,7 @@ export const ARTEN = [
   },
   // Königskatzen (Wunsch Elyna 2026-11-29)
   {
-    id: 'koenig', name: 'Königskater', liter: 9, preis: 14,
+    id: 'koenig', name: 'Königskater', liter: 10, preis: 14,
     satz: 'Trägt Krone und Umhang. Milch nur im Goldnapf!',
     farben: {
       fell: '#F4C46A', fellDunkel: '#D9A048', bauch: '#FFF4DA', schnauze: '#FFF4DA',
@@ -107,7 +107,7 @@ export const ARTEN = [
 
 // Foto-Katze «UU II AA» (Elynas GIFs, Hintergrund entfernt). 3× schnell antippen: die zweite Katze dreht sich.
 ARTEN.push({
-  id: 'tanzkatze', name: 'UU II AA', liter: 6, preis: 10,
+  id: 'tanzkatze', name: 'UU II AA', liter: 9, preis: 10,
   satz: 'Tanzt den ganzen Tag. Tipp 3× schnell drauf!',
   farben: { fell: '#B9AFA6', fellDunkel: '#8E847C', bauch: '#FFFFFF', streifen: '#6F6A66', umriss: '#3A3330', ohrInnen: '#F2B8B0', nase: '#E9A7B0', auge: '#1F1A18', wange: '#FFB0A8' },
   figur: {

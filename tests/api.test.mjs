@@ -57,7 +57,7 @@ assert.equal((await anfrage(trinken, 'POST', { body: { id, geheim, aktion: 'abho
 // Benutzernamen: eindeutig, Gross/klein egal, ändern gibt den alten frei, Vorschlag bei vergeben
 const { default: freunde, normName } = await import('../api/freunde.js');
 const id2 = randomUUID(), g2 = randomUUID(), id3 = randomUUID(), g3 = randomUUID();
-await anfrage(stand, 'POST', { body: { id: id2, geheim: g2, stand: { v: 1, n: 'Mia', t: Date.now(), h: 750, k: { a: 'tiger', m: 1500 } } } }); // 1,5 von 3 l: Kätzchen
+await anfrage(stand, 'POST', { body: { id: id2, geheim: g2, stand: { v: 1, n: 'Mia', t: Date.now(), h: 750, k: { a: 'tiger', m: 3500 } } } }); // 3,5 von 7 l: Kätzchen
 await anfrage(stand, 'POST', { body: { id: id3, geheim: g3, stand: { v: 1, n: '', t: Date.now(), k: { a: 'toast', m: 0 } } } });
 const post = (wer, gh, body) => anfrage(freunde, 'POST', { body: { id: wer, geheim: gh, ...body } });
 assert.equal(normName(' @Lena '), 'lena'); assert.equal(normName('Jörg_1.'), 'jörg_1.'); assert.equal(normName('a'), null); assert.equal(normName('le na'), null);
